@@ -5,10 +5,10 @@ import siphash
 
 
 class _OpenPAYGOTokenFormat(object):
-    """What standard and extended tokens have in common: the value digits at the
+    """What standard and extended tokens have in common: the payload digits at the
     end of the token, and the restricted digit set (digits 1 to 4, 2 bits each)."""
 
-    TOKEN_VALUE_OFFSET = None  # 10 ** (number of value digits)
+    TOKEN_VALUE_OFFSET = None  # 10 ** (number of payload digits)
     MAX_BASE = None  # TOKEN_VALUE_OFFSET - 1
     BITS = None  # bits of a token, for the restricted digit set
     DIGITS = None  # digits of a token
@@ -16,12 +16,12 @@ class _OpenPAYGOTokenFormat(object):
 
     @classmethod
     def get_token_base(cls, code):
-        """The value digits (last digits) of a code."""
+        """The payload digits (last digits) of a code."""
         return int(code) % cls.TOKEN_VALUE_OFFSET
 
     @classmethod
     def put_base_in_token(cls, token, token_base):
-        """`token` with its value digits replaced by `token_base`."""
+        """`token` with its payload digits replaced by `token_base`."""
         return token - cls.get_token_base(token) + token_base
 
     @classmethod
@@ -129,16 +129,20 @@ class OpenPAYGOTokenHashingExtended(_OpenPAYGOTokenFormat):
 
 
 class OpenPAYGOTokenHashing(object):
-    """Raw value + count <-> token code.
+    """Payload + count <-> token.
 
-    A token is the code at position `count` of a keyed hash chain (SipHash-2-4 with
-    the device's secret key) that starts at the device's starting code, with the
-    raw value in its last digits (3 for standard tokens, 6 for extended ones). The
+    A token is the number at position `count` of a keyed hash chain (SipHash-2-4
+    with the device's secret key) that starts at the device's starting code, with the
+    payload in its last digits (3 for standard tokens, 6 for extended ones). The
     count is not stored in the token: decoding finds it by walking the chain until
     the token matches.
 
-    This is a keyed hash, not encryption: nothing is ever decrypted, and the raw
-    value is readable from the last digits. The other digits authenticate the token.
+    This is a keyed hash, not encryption: nothing is ever decrypted, and the payload
+    is readable from the last digits. The other digits authenticate the token.
+
+    Tokens are strings, as the user types them. The functions below that work on
+    the hash chain take the token parsed to an int (`token_int`, see
+    `parse_token`).
     """
 
     @classmethod
@@ -146,55 +150,52 @@ class OpenPAYGOTokenHashing(object):
         cls,
         starting_code,
         key,
-        raw_value,
+        payload,
         count,
         restricted_digit_set=False,
         extended_token=False,
     ):
-        """The token code at position `count` of the hash chain, carrying
-        `raw_value`.
-
-        `key` is the secret key as bytes. Returns the token as a string.
-        """
+        """The token at position `count` of the hash chain, carrying `payload`.
+        `key` is the secret key as bytes."""
         token_format = cls.get_format(extended_token)
-        if not 0 <= raw_value <= token_format.MAX_BASE:
-            raise ValueError("The raw value does not fit in the token.")
+        if not 0 <= payload <= token_format.MAX_BASE:
+            raise ValueError("The payload does not fit in the token.")
         if count < 0:
             raise ValueError("The count cannot be negative.")
 
-        # We put the value in the last digits of the starting code
+        # We put the payload in the last digits of the starting code
         token_base = cls._encode_base(
-            token_format.get_token_base(starting_code), raw_value, extended_token
+            token_format.get_token_base(starting_code), payload, extended_token
         )
         current_token = token_format.put_base_in_token(starting_code, token_base)
         for _ in range(count):
             current_token = token_format.generate_next_token(current_token, key)
-        # And put the value back in the last digits
-        token = token_format.put_base_in_token(current_token, token_base)
-        return cls.format_token(token, restricted_digit_set, extended_token)
+        # And put the payload back in the last digits
+        token_int = token_format.put_base_in_token(current_token, token_base)
+        return cls.format_token(token_int, restricted_digit_set, extended_token)
 
     @classmethod
-    def get_raw_value(cls, token, starting_code, extended_token=False):
-        """The raw value carried in the last digits of a token value (see
-        `parse_token`). This needs no key."""
+    def get_payload(cls, token_int, starting_code, extended_token=False):
+        """The payload carried in the last digits of `token_int`. This needs no
+        key."""
         token_format = cls.get_format(extended_token)
         return cls._decode_base(
             token_format.get_token_base(starting_code),
-            token_format.get_token_base(token),
+            token_format.get_token_base(token_int),
             extended_token,
         )
 
     @classmethod
     def get_matching_counts(
-        cls, token, starting_code, key, max_count, extended_token=False
+        cls, token_int, starting_code, key, max_count, extended_token=False
     ):
         """Yields, in increasing order, every count from 0 to `max_count` at which
-        the hash chain gives the token value `token` (see `parse_token`)."""
+        the hash chain gives `token_int`."""
         token_format = cls.get_format(extended_token)
-        token_base = token_format.get_token_base(token)
+        token_base = token_format.get_token_base(token_int)
         current_code = token_format.put_base_in_token(starting_code, token_base)
         for count in range(max_count + 1):
-            if token_format.put_base_in_token(current_code, token_base) == token:
+            if token_format.put_base_in_token(current_code, token_base) == token_int:
                 yield count
             current_code = token_format.generate_next_token(current_code, key)
 
@@ -229,31 +230,29 @@ class OpenPAYGOTokenHashing(object):
 
     @classmethod
     def parse_token(cls, token, restricted_digit_set=False, extended_token=None):
-        """The token value of a token code as typed, and whether it is extended.
+        """The token parsed to an int (`token_int`), and whether it is extended.
 
-        The token value is the number the hash chain produced: for the restricted
-        digit set, the digits 1 to 4 are only a spelling of it (2 bits each) and are
-        converted back. If `extended_token` is None, it is detected from the length
-        of `token`, which must then be a string so leading zeros count.
+        For plain tokens this is just `int(token)`. For the restricted digit set it
+        is not: the digits 1 to 4 write the number in base 4, so they are converted
+        back. If `extended_token` is None, it is detected from the length of the
+        token string, so leading zeros count.
         """
         if extended_token is None:
             extended_token = cls._is_extended_token(token, restricted_digit_set)
-        token_value = int(token)
+        token_int = int(token)
         if restricted_digit_set:
             token_format = cls.get_format(extended_token)
-            token_value = token_format.convert_from_4_digit_token(token_value)
-        return token_value, extended_token
+            token_int = token_format.convert_from_4_digit_token(token_int)
+        return token_int, extended_token
 
     @classmethod
-    def format_token(
-        cls, token_value, restricted_digit_set=False, extended_token=False
-    ):
-        """The token code to type for a token value. The reverse of `parse_token`."""
+    def format_token(cls, token_int, restricted_digit_set=False, extended_token=False):
+        """The token string for `token_int`. The reverse of `parse_token`."""
         token_format = cls.get_format(extended_token)
         if restricted_digit_set:
-            token_value = token_format.convert_to_4_digit_token(token_value)
-            return "{:0{}d}".format(token_value, token_format.RESTRICTED_DIGITS)
-        return "{:0{}d}".format(token_value, token_format.DIGITS)
+            token_int = token_format.convert_to_4_digit_token(token_int)
+            return "{:0{}d}".format(token_int, token_format.RESTRICTED_DIGITS)
+        return "{:0{}d}".format(token_int, token_format.DIGITS)
 
     @classmethod
     def _is_extended_token(cls, token, restricted_digit_set):
@@ -270,14 +269,14 @@ class OpenPAYGOTokenHashing(object):
             return True
         raise ValueError("Token is too long")
 
-    # Value digits
+    # Payload digits
 
     @classmethod
-    def _encode_base(cls, starting_code_base, raw_value, extended_token):
-        """The value digits of the token: the raw value added to the starting
-        code's value digits, wrapping around."""
+    def _encode_base(cls, starting_code_base, payload, extended_token):
+        """The payload digits of the token: the payload added to the starting
+        code's last digits, wrapping around."""
         offset = cls.get_format(extended_token).TOKEN_VALUE_OFFSET
-        return (starting_code_base + raw_value) % offset
+        return (starting_code_base + payload) % offset
 
     @classmethod
     def _decode_base(cls, starting_code_base, token_base, extended_token):

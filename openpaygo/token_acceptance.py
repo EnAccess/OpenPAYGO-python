@@ -17,7 +17,7 @@ class OpenPAYGOTokenAcceptance(object):
     @classmethod
     def get_max_count(
         cls,
-        raw_value,
+        payload,
         last_count,
         extended_token,
         *,
@@ -25,10 +25,7 @@ class OpenPAYGOTokenAcceptance(object):
         max_token_jump_counter_sync,
     ):
         """The highest count to try."""
-        if (
-            not extended_token
-            and raw_value == OpenPAYGOTokenSemantics.COUNTER_SYNC_VALUE
-        ):
+        if not extended_token and payload == OpenPAYGOTokenSemantics.COUNTER_SYNC_VALUE:
             return last_count + max_token_jump_counter_sync
         return last_count + max_token_jump
 
@@ -37,7 +34,7 @@ class OpenPAYGOTokenAcceptance(object):
         cls,
         count,
         last_count,
-        raw_value,
+        payload,
         token_type,
         used_counts,
         *,
@@ -53,7 +50,7 @@ class OpenPAYGOTokenAcceptance(object):
         device. As a consequence, replaying an old counter sync token re-admits the
         Add Time tokens issued after it. Counter sync tokens are therefore an
         operator capability and must be treated as sensitive."""
-        if raw_value == OpenPAYGOTokenSemantics.COUNTER_SYNC_VALUE:
+        if payload == OpenPAYGOTokenSemantics.COUNTER_SYNC_VALUE:
             if count > (last_count - max_token_jump):
                 return True
         elif count > last_count:
@@ -68,7 +65,7 @@ class OpenPAYGOTokenAcceptance(object):
     def update_used_counts(
         cls,
         past_used_counts,
-        raw_value,
+        payload,
         new_count,
         token_type,
         *,
@@ -84,8 +81,8 @@ class OpenPAYGOTokenAcceptance(object):
         used_counts = []
         if (
             token_type != TokenType.ADD_TIME
-            or raw_value == OpenPAYGOTokenSemantics.COUNTER_SYNC_VALUE
-            or raw_value == OpenPAYGOTokenSemantics.PAYG_DISABLE_VALUE
+            or payload == OpenPAYGOTokenSemantics.COUNTER_SYNC_VALUE
+            or payload == OpenPAYGOTokenSemantics.PAYG_DISABLE_VALUE
         ):
             # If it is not an Add-Time token, we mark all the past tokens as used in the
             # range

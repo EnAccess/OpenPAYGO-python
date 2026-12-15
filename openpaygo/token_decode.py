@@ -5,9 +5,11 @@ from .token_semantics import OpenPAYGOTokenSemantics, TokenType
 
 
 class OpenPAYGOTokenDecoder(object):
-    """Decodes OpenPAYGO Tokens: `OpenPAYGOTokenHashing` finds the raw value and
-    count, `OpenPAYGOTokenSemantics` gives their token type and value, and
-    `OpenPAYGOTokenAcceptance` decides whether the device accepts the token.
+    """Decodes OpenPAYGO Tokens using the following chain:
+
+    - `OpenPAYGOTokenHashing` finds the payload and count
+    - `OpenPAYGOTokenSemantics` gives their token type and value
+    - `OpenPAYGOTokenAcceptance` decides whether the device accepts the token
 
     The acceptance limits are set here, so a device can change them on this class
     or a subclass."""
@@ -49,16 +51,16 @@ class OpenPAYGOTokenDecoder(object):
         restricted_digit_set,
         extended_token=None,
     ):
-        """`decode_token` with the key as bytes and the raw value. `extended_token`
-        is detected from the token if None."""
-        token, extended_token = OpenPAYGOTokenHashing.parse_token(
+        """`decode_token` with the key as bytes, returning the payload.
+        `extended_token` is detected from the token if None."""
+        token_int, extended_token = OpenPAYGOTokenHashing.parse_token(
             token, restricted_digit_set, extended_token
         )
-        raw_value = OpenPAYGOTokenHashing.get_raw_value(
-            token, starting_code, extended_token
+        payload = OpenPAYGOTokenHashing.get_payload(
+            token_int, starting_code, extended_token
         )
         max_count = OpenPAYGOTokenAcceptance.get_max_count(
-            raw_value,
+            payload,
             last_count,
             extended_token,
             max_token_jump=cls.MAX_TOKEN_JUMP,
@@ -68,15 +70,15 @@ class OpenPAYGOTokenDecoder(object):
         # Every count at which the token matches, from the oldest: an older match
         # can be an accidental collision at a used count, so later ones are tried
         for token_count in OpenPAYGOTokenHashing.get_matching_counts(
-            token, starting_code, key, max_count, extended_token
+            token_int, starting_code, key, max_count, extended_token
         ):
             token_type, _ = OpenPAYGOTokenSemantics.get_token_type_and_value(
-                raw_value, token_count, extended_token
+                payload, token_count, extended_token
             )
             if OpenPAYGOTokenAcceptance.count_is_valid(
                 token_count,
                 last_count,
-                raw_value,
+                payload,
                 token_type,
                 used_counts,
                 max_token_jump=cls.MAX_TOKEN_JUMP,
@@ -84,12 +86,12 @@ class OpenPAYGOTokenDecoder(object):
             ):
                 updated_counts = OpenPAYGOTokenAcceptance.update_used_counts(
                     used_counts,
-                    raw_value,
+                    payload,
                     token_count,
                     token_type,
                     max_unused_older_tokens=cls.MAX_UNUSED_OLDER_TOKENS,
                 )
-                return raw_value, token_type, token_count, updated_counts
+                return payload, token_type, token_count, updated_counts
             valid_older_token = True
         if valid_older_token:
             return None, TokenType.ALREADY_USED, None, None

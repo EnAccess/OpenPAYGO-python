@@ -4,9 +4,9 @@ from .token_semantics import OpenPAYGOTokenSemantics, TokenType
 
 
 class OpenPAYGOTokenEncoder(object):
-    """Generates OpenPAYGO Tokens: `OpenPAYGOTokenSemantics` gives the raw value
+    """Generates OpenPAYGO Tokens: `OpenPAYGOTokenSemantics` gives the payload
     and count for a token type and value, and `OpenPAYGOTokenHashing` turns them
-    into a token code."""
+    into a token."""
 
     @classmethod
     def generate_token(
@@ -24,20 +24,20 @@ class OpenPAYGOTokenEncoder(object):
         if not starting_code:
             # We generate the starting code from the key if not provided
             starting_code = OpenPAYGOTokenHashing.generate_starting_code(secret_key)
-        raw_value, new_count = OpenPAYGOTokenSemantics.get_raw_value_and_count(
+        payload, new_count = OpenPAYGOTokenSemantics.get_payload_and_count(
             token_type, value, count, value_divider, extended_token
         )
         token = OpenPAYGOTokenHashing.encode(
             starting_code,
             secret_key,
-            raw_value,
+            payload,
             new_count,
             restricted_digit_set,
             extended_token,
         )
         return new_count, token
 
-    # Deprecated, kept for existing callers: generate_token for a raw value that is
+    # Deprecated, kept for existing callers: generate_token for a payload that is
     # already known, with the key as bytes
 
     @classmethod
