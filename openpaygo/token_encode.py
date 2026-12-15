@@ -4,9 +4,11 @@ from .token_semantics import OpenPAYGOTokenSemantics, TokenType
 
 
 class OpenPAYGOTokenEncoder(object):
-    """Generates OpenPAYGO Tokens: `OpenPAYGOTokenSemantics` gives the payload
-    and count for a token type and value, and `OpenPAYGOTokenHashing` turns them
-    into a token."""
+    """Generates OpenPAYGO Tokens using the following chain:
+
+    - `OpenPAYGOTokenSemantics` derives the payload and count for a given token type and
+      value (requires knowledge of the current counts)
+    - `OpenPAYGOTokenHashing` turns payload and count into a token."""
 
     @classmethod
     def generate_token(

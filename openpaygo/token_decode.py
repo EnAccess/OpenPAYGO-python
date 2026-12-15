@@ -7,7 +7,7 @@ from .token_semantics import OpenPAYGOTokenSemantics, TokenType
 class OpenPAYGOTokenDecoder(object):
     """Decodes OpenPAYGO Tokens using the following chain:
 
-    - `OpenPAYGOTokenHashing` finds the payload and count
+    - `OpenPAYGOTokenHashing` finds the payload and count from a given token
     - `OpenPAYGOTokenSemantics` gives their token type and value
     - `OpenPAYGOTokenAcceptance` decides whether the device accepts the token
 
