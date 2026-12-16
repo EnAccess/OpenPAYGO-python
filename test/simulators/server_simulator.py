@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from openpaygo.token_encode import OpenPAYGOTokenEncoder
-from openpaygo.token_shared import OpenPAYGOTokenShared, TokenType
+from openpaygo import OpenPAYGOTokenEncoder, TokenType
+from openpaygo.token_shared import OpenPAYGOTokenShared
 
 
 class SingleDeviceServerSimulator(object):

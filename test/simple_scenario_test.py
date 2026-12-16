@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from openpaygo.token_shared import TokenType
+from openpaygo import TokenType
 from test.simulators import DeviceSimulator, SingleDeviceServerSimulator
 
 

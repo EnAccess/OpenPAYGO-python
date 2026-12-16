@@ -1,7 +1,6 @@
 import codecs
 
-import openpaygo
-from openpaygo.token_shared import TokenType
+from openpaygo import OpenPAYGOTokenEncoder, TokenType
 
 SET_TIME = TokenType.SET_TIME
 ADD_TIME = TokenType.ADD_TIME
@@ -17,15 +16,13 @@ def generate_from_device_data(
     assert (value_days is not None) or (value_raw is not None)
     if value_raw is None:
         value_raw = value_days * device_data["time_divider"]
-    device_data["token_count"], token = (
-        openpaygo.token_encode.OpenPAYGOTokenEncoder.generate_standard_token(
-            starting_code=device_data["starting_code"],
-            key=codecs.decode(device_data["key"], "hex"),
-            value=value_raw,
-            count=token_count or device_data["token_count"],
-            restricted_digit_set=device_data["restricted_digit_set"],
-            mode=token_type,
-        )
+    device_data["token_count"], token = OpenPAYGOTokenEncoder.generate_standard_token(
+        starting_code=device_data["starting_code"],
+        key=codecs.decode(device_data["key"], "hex"),
+        value=value_raw,
+        count=token_count or device_data["token_count"],
+        restricted_digit_set=device_data["restricted_digit_set"],
+        mode=token_type,
     )
     token = str(token).rjust(9, "0")
     token = " ".join([token[i : i + 3] for i in range(0, len(token), 3)])
