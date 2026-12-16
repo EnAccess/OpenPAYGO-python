@@ -180,7 +180,7 @@ You can use the `decode_token()` function to decode an OpenPAYGOToken Token. The
 
 The function returns the following variable in this order:
 
-- `value`: The value associated with the token (if the token is `ADD_TIME` or `SET_TIME`).
+- `value`: The value associated with the token (if the token is `ADD_TIME` or `SET_TIME`), `None` otherwise.
 - `token_type`: The type of the token that was provided. Token types can be found in the `TokenType` class: `ADD_TIME`, `SET_TIME`, `DISABLE_PAYG`, `COUNTER_SYNC` or `ALREADY_USED` (if the token is valid but already used), `INVALID` (if the token was invalid).
 - `updated_count`: The token count of the token, if it was valid. It is lower than `count` if an older token was entered.
 - `updated_used_counts`: The updated array of recently used token, if the token was valid.

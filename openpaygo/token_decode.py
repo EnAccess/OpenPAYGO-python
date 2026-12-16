@@ -35,12 +35,15 @@ class OpenPAYGOTokenDecoder(object):
         if not starting_code:
             # We generate the starting code from the key if not provided
             starting_code = OpenPAYGOTokenHashing.generate_starting_code(secret_key)
-        value, token_type, count, updated_counts = cls._decode(
-            token, starting_code, secret_key, count, used_counts, restricted_digit_set
+        return cls._decode(
+            token,
+            starting_code,
+            secret_key,
+            count,
+            used_counts,
+            restricted_digit_set,
+            value_divider=value_divider,
         )
-        if value and value_divider:
-            value = value / value_divider
-        return value, token_type, count, updated_counts
 
     @classmethod
     def _decode(
@@ -52,9 +55,10 @@ class OpenPAYGOTokenDecoder(object):
         used_counts,
         restricted_digit_set,
         extended_token=None,
+        value_divider=None,
     ):
-        """`decode_token` with the key as bytes, returning the payload.
-        `extended_token` is detected from the token if None."""
+        """`decode_token` with the key as bytes. `extended_token` is detected from the
+        token if None. The value is not divided if `value_divider` is None."""
         # How far ahead a token may be depends on its payload, which is only known once
         # decoded: we search up to the highest limit, and apply the actual one below
         highest_jump = max(cls.MAX_TOKEN_JUMP, cls.MAX_TOKEN_JUMP_COUNTER_SYNC)
@@ -85,8 +89,8 @@ class OpenPAYGOTokenDecoder(object):
         for token_count in matching_counts:
             if token_count > max_count:
                 break
-            token_type, _ = OpenPAYGOTokenSemantics.get_token_type_and_value(
-                payload, token_count, extended_token
+            token_type, value = OpenPAYGOTokenSemantics.get_token_type_and_value(
+                payload, token_count, extended_token, value_divider
             )
             if OpenPAYGOTokenAcceptance.count_is_valid(
                 token_count,
@@ -104,7 +108,7 @@ class OpenPAYGOTokenDecoder(object):
                     token_type,
                     max_unused_older_tokens=cls.MAX_UNUSED_OLDER_TOKENS,
                 )
-                return payload, token_type, token_count, updated_counts
+                return value, token_type, token_count, updated_counts
             valid_older_token = True
         if valid_older_token:
             return None, TokenType.ALREADY_USED, None, None
