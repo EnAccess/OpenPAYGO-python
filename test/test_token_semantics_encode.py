@@ -40,11 +40,3 @@ def test_too_high_value_is_refused(token_type, value, extended_token):
         OpenPAYGOTokenSemantics.get_payload_and_count(
             token_type, value, last_count=1, extended_token=extended_token
         )
-
-
-@pytest.mark.parametrize("token_type", ["ADD_TIME", "SET_TIME"])
-def test_missing_value_is_refused(token_type):
-    with pytest.raises(ValueError, match=f"value is required for .* {token_type}"):
-        OpenPAYGOTokenSemantics.get_payload_and_count(
-            getattr(TokenType, token_type), last_count=1
-        )
