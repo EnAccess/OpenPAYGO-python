@@ -15,7 +15,7 @@ class SingleDeviceServerSimulator(object):
         time_divider=1,
     ):
         self.starting_code = starting_code
-        self.key = key
+        self.key = key.hex()
         self.count = starting_count
         self.expiration_date = datetime.now()
         self.furthest_expiration_date = datetime.now()

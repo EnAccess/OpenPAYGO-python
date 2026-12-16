@@ -78,7 +78,7 @@ def test_how_many_days_validator(
         if device_simulator.get_days_remaining() == value_days:
             print(test_name + ": Passed")
             return
-    print(START_RED + test_name + ": Failed" + END_RED)
+    raise AssertionError(START_RED + test_name + ": Failed" + END_RED)
 
 
 def test_accepted_validator(
@@ -91,7 +91,7 @@ def test_accepted_validator(
         print(test_name + ": Passed")
         return
     else:
-        print(START_RED + test_name + ": Failed" + END_RED)
+        raise AssertionError(START_RED + test_name + ": Failed" + END_RED)
 
 
 def test_name(test_base_name, test_number):
