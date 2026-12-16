@@ -5,9 +5,7 @@ from test.simulators import DeviceSimulator, SingleDeviceServerSimulator
 
 
 def assert_time_equals(time1, time2):
-    assert time1.replace(second=0, microsecond=0) == time2.replace(
-        second=0, microsecond=0
-    )
+    assert abs(time1 - time2) < timedelta(minutes=1)
 
 
 if __name__ == "__main__":
