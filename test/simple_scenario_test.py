@@ -233,13 +233,13 @@ if __name__ == "__main__":
     )
 
     print("\n")
-    print("Server: We add generate 2 tokens, first add-time and then set-time")
+    print("Server: We generate 2 tokens, first set-time and then add-time")
     token_1 = server_simulator._generate_token_from_value(1, TokenType.SET_TIME)
     token_2 = server_simulator._generate_token_from_value(1, TokenType.ADD_TIME)
     print("Tokens: ", token_1, token_2)
     print("Device: We enter the 2nd token")
     device_simulator.enter_token(token_2)
-    print("Device: We check the device status should be active in 0 days.")
+    print("Device: We check the device status should be active for 1 day.")
     device_simulator.print_status()
     assert device_simulator.count == server_simulator.count
     assert_time_equals(
