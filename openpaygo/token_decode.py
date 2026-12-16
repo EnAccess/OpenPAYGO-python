@@ -16,6 +16,8 @@ class OpenPAYGOTokenDecoder(object):
 
     MAX_TOKEN_JUMP = 64
     MAX_TOKEN_JUMP_COUNTER_SYNC = 100
+    # How far behind the last count an unused ADD_TIME token may still be entered.
+    # Older tokens are allowed by default, set this to 0 to refuse them all
     MAX_UNUSED_OLDER_TOKENS = 8 * 2
 
     @classmethod
@@ -71,6 +73,12 @@ class OpenPAYGOTokenDecoder(object):
             max_token_jump=cls.MAX_TOKEN_JUMP,
             max_token_jump_counter_sync=cls.MAX_TOKEN_JUMP_COUNTER_SYNC,
         )
+        if not used_counts:
+            # None or empty: the tracking starts here. Which of the tokens so far were
+            # used is unknown, and accepting one again would credit it twice
+            used_counts = OpenPAYGOTokenAcceptance.mark_all_as_used(
+                last_count, max_unused_older_tokens=cls.MAX_UNUSED_OLDER_TOKENS
+            )
         valid_older_token = False
         # Every count at which the token matches, from the oldest: an older match
         # can be an accidental collision at a used count, so later ones are tried

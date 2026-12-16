@@ -120,7 +120,7 @@ You can use the `generate_token()` function to generate an OpenPAYGOToken Token.
 - `secret_key` (required): The secret key of the device. Must be passed as an hexadecimal string with 32 characters (e.g. `dac86b1a29ab82edc5fbbc41ec9530f6`).
 - `count` (required): The token count used to make the last token.
 - `value` (optional): The value to be passed in the token (typically the number of days of activation). Optional if the `token_type` is Disable PAYG or Counter Sync. The value must be between 0 and 995.
-- `token_type` (optional): Used to set the type of token (default is Add Time). Token types can be found in the `TokenType` class: ADD_TIME, SET_TIME, DISABLE_PAYG, COUNTER_SYNC.
+- `token_type` (optional): Used to set the type of token (default is `ADD_TIME`). Token types can be found in the `TokenType` class: `ADD_TIME`, `SET_TIME`, `DISABLE_PAYG`, `COUNTER_SYNC`.
 - `starting_code` (optional): If not provided, it is generated according to the method defined in the standard (SipHash-2-4 of the key, transformed to digit by the same method as the token generation).
 - `value_divider` (optional): The dividing factor used for the value.
 - `restricted_digit_set` (optional): If set to `true`, the the restricted digit set will be used (only digits from 1 to 4).
@@ -172,17 +172,17 @@ You can use the `decode_token()` function to decode an OpenPAYGOToken Token. The
 
 - `token` (required): The token that was given by the user, as a string
 - `secret_key` (required): The secret key of the device as a string with 32 hexadecimal characters (e.g. `dac86b1a29ab82edc5fbbc41ec9530f6`)
-- `count` (required): The token count of the last valid token. When a device is new, this is 1.
-- `used_counts` (optional): An array of recently used token counts, as returned by the function itself after the last valid token was decoded. This allows for handling unordered token entry.
+- `count` (required): The highest token count used so far (or the count of the last `COUNTER_SYNC` token, if it was entered since). When a device is new, this is 1.
+- `used_counts` (optional): An array of recently used token counts, as returned by the function itself after the last valid token was decoded. This allows for handling unordered token entry. If not provided, `None` or empty (e.g. when a device is new), tracking starts from `count`: all tokens up to `count` are considered already used.
 - `starting_code` (optional): If not provided, it is generated according to the method defined in the standard (SipHash-2-4 of the key, transformed to digit by the same method as the token generation).
 - `value_divider` (optional): The dividing factor used for the value.
 - `restricted_digit_set` (optional): If set to `true`, the the restricted digit set will be used (only digits from 1 to 4).
 
 The function returns the following variable in this order:
 
-- `value`: The value associated with the token (if the token is ADD_TIME or SET_TIME).
-- `token_type`: The type of the token that was provided. Token types can be found in the `TokenType` class: ADD_TIME, SET_TIME, DISABLE_PAYG, COUNTER_SYNC or ALREADY_USED (if the token is valid but already used), INVALID (if the token was invalid).
-- `updated_count`: The token count of the token, if it was valid.
+- `value`: The value associated with the token (if the token is `ADD_TIME` or `SET_TIME`).
+- `token_type`: The type of the token that was provided. Token types can be found in the `TokenType` class: `ADD_TIME`, `SET_TIME`, `DISABLE_PAYG`, `COUNTER_SYNC` or `ALREADY_USED` (if the token is valid but already used), `INVALID` (if the token was invalid).
+- `updated_count`: The token count of the token, if it was valid. It is lower than `count` if an older token was entered.
 - `updated_used_counts`: The updated array of recently used token, if the token was valid.
 
 The function will raise a `ValueError` if the key is in the wrong format, but will not raise an error if the token is invalid (as it is a common expected behaviour), to check the validity of the token you must check the return `token_type` and proceed accordingly depending on the type of token.
@@ -190,7 +190,7 @@ The function will raise a `ValueError` if the key is in the wrong format, but wi
 **Example:**
 
 ```python
-from openpaygo import decode_token
+from openpaygo import TokenType, decode_token
 
 # We assume the users enters a token and that the device state is saved in my_device_state
 ...
@@ -205,7 +205,9 @@ value, token_type, updated_count, updated_used_counts = decode_token(
 
 # If the token is valid, we update our count in the device state
 if token_type not in [TokenType.ALREADY_USED, TokenType.INVALID]:
-  my_device_state.count = updated_count
+  # An older token must not lower the count, only a counter sync token may do so
+  if updated_count > my_device_state.count or token_type == TokenType.COUNTER_SYNC:
+    my_device_state.count = updated_count
   my_device_state.used_counts = updated_used_counts
 
 # We perform the appropriate behaviour based on the token data
@@ -224,6 +226,36 @@ elif token_type == TokenType.ALREADY_USED:
   print('Token was already used')
 elif token_type == TokenType.INVALID:
   print('Token is invalid')
+```
+
+**Entering older tokens:**
+
+By default, `ADD_TIME` tokens can be entered out of order. An older `ADD_TIME` token is accepted if it has not been used yet and its count is both:
+
+- less than `MAX_UNUSED_OLDER_TOKENS` (default: 16) below the highest count used, and
+- higher than the count of the last accepted `SET_TIME`, `DISABLE_PAYG` or `COUNTER_SYNC` token.
+
+Older tokens of any other type are refused, except `COUNTER_SYNC`.
+
+Technically, this is achieved by tracking both `count` and `used_counts`, so the device needs to save both, as in the example above. An accepted `ADD_TIME` token only adds its own count to `used_counts`, while any other token adds all counts up to its own.
+
+For example, three tokens are issued and the `SET_TIME` token is entered first:
+
+| Token issued | Count | After entering the `SET_TIME` token |
+| ------------ | ----- | ----------------------------------- |
+| `ADD_TIME`   | 2     | Refused as `ALREADY_USED`           |
+| `SET_TIME`   | 3     | Already entered                     |
+| `ADD_TIME`   | 4     | Still accepted                      |
+
+To change this limit, override `MAX_UNUSED_OLDER_TOKENS`. Setting it to 0 refuses all older `ADD_TIME` tokens:
+
+```python
+from openpaygo import OpenPAYGOTokenDecoder
+
+class MyTokenDecoder(OpenPAYGOTokenDecoder):
+  MAX_UNUSED_OLDER_TOKENS = 0
+
+value, token_type, updated_count, updated_used_counts = MyTokenDecoder.decode_token(...)
 ```
 
 ## Getting Started - OpenPAYGO Metrics
