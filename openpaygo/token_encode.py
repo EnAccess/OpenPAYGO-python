@@ -1,4 +1,5 @@
-from ._deprecation import deprecated
+from typing_extensions import deprecated
+
 from .token_hashing import OpenPAYGOTokenHashing
 from .token_semantics import OpenPAYGOTokenSemantics, TokenType
 
