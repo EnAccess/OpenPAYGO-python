@@ -1,4 +1,7 @@
-class TokenType(object):
+from enum import IntEnum
+
+
+class TokenType(IntEnum):
     ADD_TIME = 1
     SET_TIME = 2
     DISABLE_PAYG = 3
