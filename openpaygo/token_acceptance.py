@@ -31,8 +31,8 @@ class OpenPAYGOTokenAcceptance(object):
 
     @classmethod
     def mark_all_as_used(cls, highest_count, *, max_unused_older_tokens):
-        """The used counts if every token up to `highest_count` is considered used.
-        Only the counts that an older token could still have are listed."""
+        """The used counts when all tokens up to `highest_count` count as used. Leaves
+        out counts that are too old to be entered anyway."""
         oldest_count = max(0, highest_count - max_unused_older_tokens)
         return list(range(oldest_count, highest_count + 1))
 
@@ -48,11 +48,14 @@ class OpenPAYGOTokenAcceptance(object):
         max_token_jump,
         max_unused_older_tokens,
     ):
-        """Whether a token at `count` is accepted after `last_count`:
+        """Whether a token at `count` is accepted:
 
-        - Counter sync tokens are, within `max_token_jump` of the last count.
-        - Newer tokens are.
-        - Older tokens are if `older_token_is_valid`.
+        - Counter sync tokens are accepted if they are less than `max_token_jump` behind
+          `last_count`.
+        - Newer tokens (`count` > `last_count`) are always accepted.
+        - For all other tokens, `older_token_is_valid` decides.
+
+        This does not check how far ahead a token is, see `get_max_count` for that.
 
         Note that a counter sync token is accepted even when its count is *below*
         last_count, which lets an operator rewind the counter to resynchronise a
@@ -76,9 +79,9 @@ class OpenPAYGOTokenAcceptance(object):
     def older_token_is_valid(
         cls, count, last_count, token_type, used_counts, *, max_unused_older_tokens
     ):
-        """Whether a token that is not newer than `last_count` is accepted, so that
-        ADD_TIME tokens can be entered in any order. Set `max_unused_older_tokens` to 0
-        to refuse all older tokens."""
+        """Whether a token at or below `last_count` is accepted. Only unused ADD_TIME
+        tokens less than `max_unused_older_tokens` behind are, so 0 refuses all of
+        them."""
         older_tokens_allowed = max_unused_older_tokens > 0
 
         if not older_tokens_allowed or token_type != TokenType.ADD_TIME:
@@ -99,14 +102,14 @@ class OpenPAYGOTokenAcceptance(object):
     ):
         """The used counts after accepting a token at `new_count`:
 
-        - An ADD_TIME token only adds its own count, so unused older ADD_TIME tokens
-          can still be entered.
-        - Any other token (SET_TIME, DISABLE_PAYG or COUNTER_SYNC) marks all the counts
-          before it as used too. So an ADD_TIME token issued before a SET_TIME token
-          can't be entered after it, which would change the time that was set.
+        - An ADD_TIME token only marks its own count as used. Older ADD_TIME tokens can
+          still be entered.
+        - Any other token (SET_TIME, DISABLE_PAYG or COUNTER_SYNC) also marks all counts
+          before it as used. Older ADD_TIME tokens can no longer be entered, as they
+          would add time on top of what was just set.
 
-        Counts too old to be entered anyway are dropped from the list. Returns None if
-        there are no `past_used_counts`."""
+        Counts that are too old to be entered anyway are dropped. Returns None if
+        `past_used_counts` is None or empty."""
         if not past_used_counts:
             # Nothing is tracked yet: `decode_token` is what starts the tracking
             return None
