@@ -21,11 +21,12 @@ class OpenPAYGOTokenSemantics(object):
 
     The two directions do not need the same information:
 
-    - Decoding: payload + count -> token type + value. The token's own count is
-      enough.
-    - Encoding: token type + value + last count -> payload + new count. The token
-      has no count yet. It has to be higher than the count of the last token and
-      have the right parity for the token type, so the last count is needed too.
+    - Decoding (`get_token_type_and_value`): payload + count -> token type + value.
+      The token's own count is enough.
+    - Encoding (`get_payload_and_count`): token type + value + last count -> payload +
+      new count. The token has no count yet. It has to be higher than the count of the
+      last token and have the right parity for the token type, so the last count is
+      needed too.
     """
 
     MAX_ACTIVATION_VALUE = 995
@@ -40,25 +41,39 @@ class OpenPAYGOTokenSemantics(object):
         """The payload and new count that represent a token type and value.
 
         `last_count` is the count of the last token, not of this one: the new count is
-        derived from it (see `get_new_count`). Apart from needing it, this is the
-        reverse of `get_token_type_and_value`."""
+        derived from it (see `get_new_count`). The value is multiplied by
+        `value_divider` and rounded to give the payload.
+
+        Apart from needing `last_count`, this is the reverse of
+        `get_token_type_and_value`, given the same `value_divider` and
+        `extended_token`."""
         payload = cls._get_payload(token_type, value, value_divider, extended_token)
         new_count = cls.get_new_count(last_count, token_type)
         return payload, new_count
 
     @classmethod
-    def get_token_type_and_value(cls, payload, count, extended_token=False):
-        """The token type and value that a payload stands for, where `count` is the
-        count of the token itself.
-        The value is None for DISABLE_PAYG and COUNTER_SYNC."""
+    def get_token_type_and_value(
+        cls, payload, count, extended_token=False, value_divider=None
+    ):
+        """The token type and value that a payload stands for.
+
+        `count` is the count of the token itself. The payload is divided by
+        `value_divider` to give the value, or returned as is if that is None. The value
+        is None for DISABLE_PAYG and COUNTER_SYNC, as their payload only encodes the
+        token type.
+
+        This is the reverse of `get_payload_and_count`, given the same `value_divider`
+        and `extended_token`: it returns the token type and value that were passed
+        there, up to the rounding of the payload."""
+        value = payload / value_divider if payload and value_divider else payload
         if count % 2:
             if not extended_token:
                 if payload == cls.COUNTER_SYNC_VALUE:
                     return TokenType.COUNTER_SYNC, None
                 if payload == cls.PAYG_DISABLE_VALUE:
                     return TokenType.DISABLE_PAYG, None
-            return TokenType.SET_TIME, payload
-        return TokenType.ADD_TIME, payload
+            return TokenType.SET_TIME, value
+        return TokenType.ADD_TIME, value
 
     @classmethod
     def get_new_count(cls, last_count, token_type):

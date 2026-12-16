@@ -79,11 +79,11 @@ class DeviceSimulator(object):
                 used_counts=self.used_counts,
             )
         )
-        if token_value is None:
-            if token_type == TokenType.ALREADY_USED:
-                if show_result:
-                    print("OLD_TOKEN")
-                return -2
+        if token_type == TokenType.ALREADY_USED:
+            if show_result:
+                print("OLD_TOKEN")
+            return -2
+        elif token_type == TokenType.INVALID:
             if show_result:
                 print("TOKEN_INVALID")
             self.invalid_token_count += 1
@@ -91,17 +91,10 @@ class DeviceSimulator(object):
                 minutes=2**self.invalid_token_count
             )
             return -1
-        elif token_value == -2:
-            if show_result:
-                print("OLD_TOKEN")
-            return -2
         else:
             if show_result:
                 print("TOKEN_VALID", " | Value:", token_value)
-            if (
-                token_count > self.count
-                or token_value == OpenPAYGOTokenShared.COUNTER_SYNC_VALUE
-            ):
+            if token_count > self.count or token_type == TokenType.COUNTER_SYNC:
                 self.count = token_count
             self.used_counts = updated_counts
             self.invalid_token_count = 0
@@ -137,17 +130,20 @@ class DeviceSimulator(object):
                 print("Special token entered, value: " + str(token_value))
 
     def _update_device_status_from_token_value(self, token_value, token_type):
-        if token_value <= OpenPAYGOTokenShared.MAX_ACTIVATION_VALUE:
+        if (
+            token_type == TokenType.DISABLE_PAYG
+            # Also accepted at an even count, where it decodes as ADD_TIME
+            or token_value == OpenPAYGOTokenShared.PAYG_DISABLE_VALUE
+        ):
+            self.payg_enabled = False
+        elif token_type == TokenType.COUNTER_SYNC:
+            # We do nothing, the counter has been synced already
+            print("COUNTER_SYNCED")
+        elif token_value <= OpenPAYGOTokenShared.MAX_ACTIVATION_VALUE:
             if not self.payg_enabled and token_type == TokenType.SET_TIME:
                 self.payg_enabled = True
             if self.payg_enabled:
                 self._update_expiration_date_from_value(token_value, token_type)
-        elif token_value == OpenPAYGOTokenShared.PAYG_DISABLE_VALUE:
-            self.payg_enabled = False
-        elif token_value != OpenPAYGOTokenShared.COUNTER_SYNC_VALUE:
-            # We do nothing if its the sync counter value, the counter has been synced
-            # already
-            print("COUNTER_SYNCED")
         else:
             # If it's another value we also do nothing, as they are not defined
             print("UNKNOWN_COMMAND")
