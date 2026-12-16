@@ -53,11 +53,16 @@ class OpenPAYGOTokenDecoder(object):
     ):
         """`decode_token` with the key as bytes, returning the payload.
         `extended_token` is detected from the token if None."""
-        token_int, extended_token = OpenPAYGOTokenHashing.parse_token(
-            token, restricted_digit_set, extended_token
-        )
-        payload = OpenPAYGOTokenHashing.get_payload(
-            token_int, starting_code, extended_token
+        # How far ahead a token may be depends on its payload, which is only known once
+        # decoded: we search up to the highest limit, and apply the actual one below
+        highest_jump = max(cls.MAX_TOKEN_JUMP, cls.MAX_TOKEN_JUMP_COUNTER_SYNC)
+        payload, matching_counts, extended_token = OpenPAYGOTokenHashing.decode(
+            starting_code,
+            key,
+            token,
+            last_count + highest_jump,
+            restricted_digit_set,
+            extended_token,
         )
         max_count = OpenPAYGOTokenAcceptance.get_max_count(
             payload,
@@ -69,9 +74,9 @@ class OpenPAYGOTokenDecoder(object):
         valid_older_token = False
         # Every count at which the token matches, from the oldest: an older match
         # can be an accidental collision at a used count, so later ones are tried
-        for token_count in OpenPAYGOTokenHashing.get_matching_counts(
-            token_int, starting_code, key, max_count, extended_token
-        ):
+        for token_count in matching_counts:
+            if token_count > max_count:
+                break
             token_type, _ = OpenPAYGOTokenSemantics.get_token_type_and_value(
                 payload, token_count, extended_token
             )

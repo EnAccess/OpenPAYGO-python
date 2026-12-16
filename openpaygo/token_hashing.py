@@ -133,9 +133,12 @@ class OpenPAYGOTokenHashing(object):
 
     A token is the number at position `count` of a keyed hash chain (SipHash-2-4
     with the device's secret key) that starts at the device's starting code, with the
-    payload in its last digits (3 for standard tokens, 6 for extended ones). The
-    count is not stored in the token: decoding finds it by walking the chain until
-    the token matches.
+    payload in its last digits (3 for standard tokens, 6 for extended ones).
+
+    The count iteself is not stored in the token directly: decoding finds it by walking
+    the chain and comparing each position with the token. A token that is not on the
+    chain would never match, so the caller has to supply a `max_count` at which the walk
+    stops.
 
     This is a keyed hash, not encryption: nothing is ever decrypted, and the payload
     is readable from the last digits. The other digits authenticate the token.
@@ -173,6 +176,34 @@ class OpenPAYGOTokenHashing(object):
         # And put the payload back in the last digits
         token_int = token_format.put_base_in_token(current_token, token_base)
         return cls.format_token(token_int, restricted_digit_set, extended_token)
+
+    @classmethod
+    def decode(
+        cls,
+        starting_code,
+        key,
+        token,
+        max_count,
+        restricted_digit_set=False,
+        extended_token=None,
+    ):
+        """The payload of `token`, an iterator over the counts from 0 to `max_count` at
+        which the hash chain gives the token (in increasing order, usually just one),
+        and whether the token is extended. The reverse of `encode`.
+
+        `extended_token` is detected from the token if None."""
+        token_int, extended_token = cls.parse_token(
+            token, restricted_digit_set, extended_token
+        )
+        payload = cls.get_payload(token_int, starting_code, extended_token)
+        counts = cls.get_matching_counts(
+            token_int,
+            starting_code,
+            key,
+            max_count,
+            extended_token,
+        )
+        return payload, counts, extended_token
 
     @classmethod
     def get_payload(cls, token_int, starting_code, extended_token=False):

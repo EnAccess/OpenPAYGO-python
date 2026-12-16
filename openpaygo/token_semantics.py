@@ -18,6 +18,14 @@ class OpenPAYGOTokenSemantics(object):
       have no value.
     - Odd counts are for SET_TIME, DISABLE_PAYG and COUNTER_SYNC, even counts for
       ADD_TIME. The token itself has no type field: the count's parity carries it.
+
+    The two directions do not need the same information:
+
+    - Decoding: payload + count -> token type + value. The token's own count is
+      enough.
+    - Encoding: token type + value + last count -> payload + new count. The token
+      has no count yet. It has to be higher than the count of the last token and
+      have the right parity for the token type, so the last count is needed too.
     """
 
     MAX_ACTIVATION_VALUE = 995
@@ -27,18 +35,21 @@ class OpenPAYGOTokenSemantics(object):
 
     @classmethod
     def get_payload_and_count(
-        cls, token_type, value=None, count=0, value_divider=1, extended_token=False
+        cls, token_type, value=None, last_count=0, value_divider=1, extended_token=False
     ):
-        """The payload and count that represent a token type and value, for the
-        next token after a token with count `count`. The reverse of
-        `get_token_type_and_value`."""
+        """The payload and new count that represent a token type and value.
+
+        `last_count` is the count of the last token, not of this one: the new count is
+        derived from it (see `get_new_count`). Apart from needing it, this is the
+        reverse of `get_token_type_and_value`."""
         payload = cls._get_payload(token_type, value, value_divider, extended_token)
-        new_count = cls.get_new_count(count, token_type)
+        new_count = cls.get_new_count(last_count, token_type)
         return payload, new_count
 
     @classmethod
     def get_token_type_and_value(cls, payload, count, extended_token=False):
-        """The token type and value that a payload at a given count stands for.
+        """The token type and value that a payload stands for, where `count` is the
+        count of the token itself.
         The value is None for DISABLE_PAYG and COUNTER_SYNC."""
         if count % 2:
             if not extended_token:
@@ -50,21 +61,21 @@ class OpenPAYGOTokenSemantics(object):
         return TokenType.ADD_TIME, payload
 
     @classmethod
-    def get_new_count(cls, count, token_type):
-        """The count of the next token of type `token_type`, after a token with
-        count `count`."""
-        current_count_odd = count % 2
+    def get_new_count(cls, last_count, token_type):
+        """The count of the next token of type `token_type`: the first count after
+        `last_count`, the count of the last token, with the right parity."""
+        last_count_odd = last_count % 2
         if token_type in [
             TokenType.SET_TIME,
             TokenType.DISABLE_PAYG,
             TokenType.COUNTER_SYNC,
         ]:
-            if current_count_odd:
-                return count + 2
-            return count + 1
-        if current_count_odd:
-            return count + 1
-        return count + 2
+            if last_count_odd:
+                return last_count + 2
+            return last_count + 1
+        if last_count_odd:
+            return last_count + 1
+        return last_count + 2
 
     @classmethod
     def _get_payload(
