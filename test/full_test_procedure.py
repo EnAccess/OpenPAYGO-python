@@ -1,6 +1,6 @@
 import codecs
 
-from helpers import (
+from test.helpers import (
     ADD_TIME,
     DISABLE_VALUE,
     SET_TIME,
@@ -9,7 +9,6 @@ from helpers import (
     test_how_many_days_validator,
     test_name,
 )
-
 from test.simulators.device_simulator import DeviceSimulator
 
 # This tests the device simulator against the full test procedure
