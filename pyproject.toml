@@ -64,9 +64,6 @@ Funding = "https://github.com/sponsors/EnAccess"
 include-package-data = true
 zip-safe = false
 
-[tool.setuptools.packages.find]
-where = ["."]
-
 [tool.ruff]
 # Add some rules to ruff's default:
 # - isort: https://docs.astral.sh/ruff/rules/#isort-i
