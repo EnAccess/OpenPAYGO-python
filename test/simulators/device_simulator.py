@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from openpaygo.token_decode import OpenPAYGOTokenDecoder, TokenType
+from openpaygo import OpenPAYGOTokenDecoder, TokenType
 from openpaygo.token_shared import OpenPAYGOTokenShared
 
 

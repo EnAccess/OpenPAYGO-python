@@ -15,10 +15,12 @@ def decode_token(**kwargs):
 
 
 __all__ = [
-    MetricsRequestHandler,
-    MetricsResponseHandler,
-    AuthMethod,
-    OpenPAYGOTokenDecoder,
-    OpenPAYGOTokenEncoder,
-    TokenType,
+    "AuthMethod",
+    "MetricsRequestHandler",
+    "MetricsResponseHandler",
+    "OpenPAYGOTokenDecoder",
+    "OpenPAYGOTokenEncoder",
+    "TokenType",
+    "decode_token",
+    "generate_token",
 ]
