@@ -140,6 +140,16 @@ curl http://localhost:8000/tokens/generate \
 > The webserver has no authentication or TLS, so do not expose it publicly as is.
 > See the [webserver's README](https://github.com/EnAccess/OpenPAYGO-python/blob/main/webserver/README.md) for details.
 
+### Library abstractions
+
+OpenPAYGO Tokens are encoded and decoded in three layers:
+
+- **Hashing Layer:** converts a payload and count into a human-readable token, and back.
+- **Semantic Layer:** converts a token type (e.g. `ADD_TIME`, `SET_TIME`) and value into a payload, and back.
+- **Acceptance Layer:** decides which token the server issues and whether the device accepts it.
+
+![OpenPAYGO Token Layers](docs/images/token_layers.excalidraw.png)
+
 ### Generating Tokens (Server Side)
 
 You can use the `generate_token()` function to generate an OpenPAYGOToken Token. The function takes the following parameters, and they should match the configuration in the hardware of the device:
