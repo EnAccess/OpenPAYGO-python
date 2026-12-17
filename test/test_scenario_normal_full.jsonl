@@ -1,4 +1,4 @@
-{"test_description": "The full test procedure: the core tests, then the unordered entry tests", "device": {"starting_code": 516959010, "key": "bc41ec9530f6dac86b1a29ab82edc5fb", "starting_count": 1, "restricted_digit_set": false, "time_divider": 1}}
+{"test_description": "The full test procedure: the core tests, then the unordered entry tests", "test_parameters": {"starting_count": 1}, "token_parameters": {"starting_code": 516959010, "key": "bc41ec9530f6dac86b1a29ab82edc5fb", "restricted_digit_set": false, "extended_token": false, "time_divider": 1}}
 {"description": "Invalid token", "token": "123456789", "expected_result": "INVALID", "expected_count": 1, "expected_days_remaining": 0}
 {"description": "Set 1 day", "token": "380589011", "expected_result": "ACCEPTED", "expected_count": 3, "expected_days_remaining": 1}
 {"description": "Add 1 day", "token": "302249011", "expected_result": "ACCEPTED", "expected_count": 4, "expected_days_remaining": 2}

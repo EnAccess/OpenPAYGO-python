@@ -24,10 +24,10 @@ A scenario is a series of tokens entered into the same device, with the state th
 
 There is one `test_scenario_*.jsonl` file per scenario. The `normal` ones use normal (standard) tokens, the `extended` ones extended tokens.
 
-The first line describes the test and the device:
+The first line describes the test. `test_parameters` is how to set up the test, `token_parameters` is how the tokens are generated:
 
 ```json
-{"test_description": "The full test procedure: the core tests, then the unordered entry tests", "device": {"starting_code": 516959010, "key": "bc41ec9530f6dac86b1a29ab82edc5fb", "starting_count": 1, "restricted_digit_set": false, "time_divider": 1}}
+{"test_description": "The full test procedure: the core tests, then the unordered entry tests", "test_parameters": {"starting_count": 1}, "token_parameters": {"starting_code": 516959010, "key": "bc41ec9530f6dac86b1a29ab82edc5fb", "restricted_digit_set": false, "extended_token": false, "time_divider": 1}}
 ```
 
 Every other line enters a token or waits. They have to be applied in order, as each starts from the state the last one left the device in:
@@ -47,6 +47,6 @@ Every other line enters a token or waits. They have to be applied in order, as e
 | `expected_count`          | Count of the device after the line                                                        |
 | `expected_days_remaining` | Days remaining after the line: 0 if inactive, `null` if PAYG is disabled (active forever) |
 
-The waiting period after an invalid token has to be disabled, and no time passes between the lines other than by `wait_hours`.
+The device starts at `starting_count`, with no days remaining. The waiting period after an invalid token has to be disabled, and no time passes between the lines other than by `wait_hours`.
 
-To add a scenario, add it to `utils/generate_test_scenarios.py`, with `extended_token=True` for extended tokens. Any `test_scenario_*.jsonl` file is picked up by the test.
+To add a scenario, add it to `utils/generate_test_scenarios.py`, with `extended_token=True` for extended tokens, and run `uv run python -m utils.generate_test_scenarios`. Any `test_scenario_*.jsonl` file is picked up by the test.

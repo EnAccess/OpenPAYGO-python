@@ -1,4 +1,4 @@
-{"test_description": "Extended tokens entered twice: each should only add its days once, including 998 and 999, which are reserved values on standard tokens only", "device": {"starting_code": 516959010, "key": "bc41ec9530f6dac86b1a29ab82edc5fb", "starting_count": 1, "restricted_digit_set": false, "time_divider": 1}}
+{"test_description": "Extended tokens entered twice: each should only add its days once, including 998 and 999, which are reserved values on standard tokens only", "test_parameters": {"starting_count": 1}, "token_parameters": {"starting_code": 516959010, "key": "bc41ec9530f6dac86b1a29ab82edc5fb", "restricted_digit_set": false, "extended_token": true, "time_divider": 1}}
 {"description": "Add 998 days", "token": "026431960008", "expected_result": "ACCEPTED", "expected_count": 2, "expected_days_remaining": 998}
 {"description": "Same token again: no days added", "token": "026431960008", "expected_result": "ALREADY_USED", "expected_count": 2, "expected_days_remaining": 998}
 {"description": "Add 1000 days", "token": "916585960010", "expected_result": "ACCEPTED", "expected_count": 4, "expected_days_remaining": 1998}

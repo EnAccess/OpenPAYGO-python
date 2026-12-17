@@ -50,14 +50,16 @@ def test_scenario(file, monkeypatch):
 
     clock = FakeClock()
     monkeypatch.setattr(device_simulator, "datetime", clock)
-    config = header["device"]
+    test_parameters = header["test_parameters"]
+    token_parameters = header["token_parameters"]
+
     device = device_simulator.DeviceSimulator(
-        config["starting_code"],
-        bytes.fromhex(config["key"]),
-        starting_count=config["starting_count"],
-        restricted_digit_set=config["restricted_digit_set"],
+        token_parameters["starting_code"],
+        bytes.fromhex(token_parameters["key"]),
+        starting_count=test_parameters["starting_count"],
+        restricted_digit_set=token_parameters["restricted_digit_set"],
         waiting_period_enabled=False,
-        time_divider=config["time_divider"],
+        time_divider=token_parameters["time_divider"],
     )
 
     for line_number, line in enumerate(lines, start=2):

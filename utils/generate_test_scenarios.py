@@ -1,15 +1,19 @@
 """Generates the test/test_scenario_*.jsonl files: tokens entered one after the other
 into the same device, and the state the device should be in after each of them.
 
-Only the tokens come from the library. The counts and expected states are written by
-hand, so that they do not just confirm what the device simulator already does.
+The server simulator issues the tokens and keeps track of their count. The expected
+results are written by hand, including the count of the device, so that they do not just
+confirm what the device simulator already does.
+
+Run it from the root of the repository:
+
+    uv run python -m utils.generate_test_scenarios
 """
 
 import json
 from pathlib import Path
 
-from openpaygo.token_hashing import OpenPAYGOTokenHashing
-from openpaygo.token_semantics import OpenPAYGOTokenSemantics
+from test.simulators import SingleDeviceServerSimulator
 
 TEST_DIR = Path(__file__).parent.parent / "test"
 
@@ -34,70 +38,78 @@ class Scenario(object):
         extended_token=False,
     ):
         self.test_description = test_description
-        self.extended_token = extended_token
-        self.device = {
+        self.test_parameters = {"starting_count": 1}
+        self.token_parameters = {
             "starting_code": starting_code,
             "key": key,
-            "starting_count": 1,
             "restricted_digit_set": restricted_digit_set,
+            "extended_token": extended_token,
             "time_divider": 1,
         }
+        self.server = SingleDeviceServerSimulator(
+            starting_code,
+            bytes.fromhex(key),
+            starting_count=self.test_parameters["starting_count"],
+            restricted_digit_set=restricted_digit_set,
+            time_divider=self.token_parameters["time_divider"],
+            extended_token=extended_token,
+        )
         self.lines = []
 
-    def add_time(self, count, days):
-        assert count % 2 == 0, "ADD_TIME tokens have even counts"
-        return self._token(days, count)
+    # Tokens, issued one after the other: the server keeps track of the count
 
-    def set_time(self, count, days):
-        assert count % 2 == 1, "SET_TIME tokens have odd counts"
-        return self._token(days, count)
+    def add_time(self, days):
+        return self.server.generate_add_time_token(days)
 
-    def disable_payg(self, count):
-        assert not self.extended_token, "Extended tokens cannot disable PAYG"
-        assert count % 2 == 1, "DISABLE_PAYG tokens have odd counts"
-        return self._token(OpenPAYGOTokenSemantics.PAYG_DISABLE_VALUE, count)
+    def set_time(self, days):
+        return self.server.generate_set_time_token(days)
+
+    def disable_payg(self):
+        assert not self.token_parameters[
+            "extended_token"
+        ], "Extended tokens cannot disable PAYG"
+        return self.server.generate_payg_disable_token()
+
+    # Lines of the scenario
 
     def enter(
         self,
         token,
-        result,
-        count,
-        days_remaining,
+        expected_result,
+        expected_count,
+        expected_days_remaining,
         description="",
         max_runtime_seconds=None,
     ):
-        """`count` and `days_remaining` are those of the device afterwards."""
-        action = {"token": token, "expected_result": result}
+        """Enters `token` into the device. The `expected_` parameters are how the device
+        should respond, and the state it should be in afterwards."""
+        action = {"token": token, "expected_result": expected_result}
         if max_runtime_seconds is not None:
             action["max_runtime_seconds"] = max_runtime_seconds
-        self._add_line(description, action, count, days_remaining)
+        self._add_line(description, action, expected_count, expected_days_remaining)
 
-    def wait(self, hours, count, days_remaining, description=""):
-        self._add_line(description, {"wait_hours": hours}, count, days_remaining)
+    def wait(self, hours, expected_count, expected_days_remaining, description=""):
+        """Lets `hours` pass without entering a token."""
+        action = {"wait_hours": hours}
+        self._add_line(description, action, expected_count, expected_days_remaining)
 
     def write(self, filename):
-        header = {"test_description": self.test_description, "device": self.device}
+        header = {
+            "test_description": self.test_description,
+            "test_parameters": self.test_parameters,
+            "token_parameters": self.token_parameters,
+        }
         with open(TEST_DIR / filename, "w") as outfile:
             for line in [header, *self.lines]:
                 outfile.write(json.dumps(line) + "\n")
 
-    def _token(self, payload, count):
-        return OpenPAYGOTokenHashing.encode(
-            self.device["starting_code"],
-            OpenPAYGOTokenHashing.load_secret_key_from_hex(self.device["key"]),
-            payload,
-            count,
-            self.device["restricted_digit_set"],
-            self.extended_token,
-        )
-
-    def _add_line(self, description, action, count, days_remaining):
+    def _add_line(self, description, action, expected_count, expected_days_remaining):
         self.lines.append(
             {
                 "description": description,
                 **action,
-                "expected_count": count,
-                "expected_days_remaining": days_remaining,
+                "expected_count": expected_count,
+                "expected_days_remaining": expected_days_remaining,
             }
         )
 
@@ -116,15 +128,17 @@ def simple_scenario():
     # Not 123456789: that is the starting code, which is the token for count 0
     s.enter("987654321", INVALID, 1, 0, "Invalid token")
 
-    add_1_day = s.add_time(2, days=1)
+    add_1_day = s.add_time(1)
     s.enter(add_1_day, ACCEPTED, 2, 1, "Add 1 day")
     s.enter(add_1_day, ALREADY_USED, 2, 1, "Same token again: no days added")
-    s.enter(s.add_time(4, 29), ACCEPTED, 4, 30, "Add 29 days, 30 in total")
-    s.enter(s.set_time(5, 7), ACCEPTED, 5, 7, "Set 7 days, which removes 23")
-    s.enter(s.disable_payg(7), ACCEPTED, 7, FOREVER, "Disable PAYG")
-    s.enter(s.set_time(9, 0), ACCEPTED, 9, 0, "Set 0 days: enables PAYG again")
+    s.enter(s.add_time(29), ACCEPTED, 4, 30, "Add 29 days, 30 in total")
+    s.enter(s.set_time(7), ACCEPTED, 5, 7, "Set 7 days, which removes 23")
+    s.enter(s.disable_payg(), ACCEPTED, 7, FOREVER, "Disable PAYG")
+    s.enter(s.set_time(0), ACCEPTED, 9, 0, "Set 0 days: enables PAYG again")
+    for _ in range(5):
+        s.set_time(1)
     s.enter(
-        s.set_time(21, 1),
+        s.set_time(1),
         ACCEPTED,
         21,
         1,
@@ -133,7 +147,7 @@ def simple_scenario():
 
     # 9 ADD_TIME tokens of 1 day, entered out of order
     first, second, third, fourth, fifth, _, _, _, ninth = [
-        s.add_time(count, days=1) for count in range(22, 39, 2)
+        s.add_time(1) for _ in range(9)
     ]
     s.enter(ninth, ACCEPTED, 38, 2, "The last of 9 Add Time tokens of 1 day")
     s.enter(
@@ -148,18 +162,20 @@ def simple_scenario():
     s.enter(third, ACCEPTED, 38, 5, "The 3rd of them")
     s.enter(second, ACCEPTED, 38, 6, "The 2nd of them")
 
-    s.enter(s.set_time(41, 0), ACCEPTED, 41, 0, "Set 0 days")
+    add_1_day, set_0_days = s.add_time(1), s.set_time(0)
+    s.enter(set_0_days, ACCEPTED, 41, 0, "Set 0 days")
     s.enter(
-        s.add_time(40, 1),
+        add_1_day,
         ALREADY_USED,
         41,
         0,
         "Add Time token from before the Set Time token: refused",
     )
 
-    s.enter(s.add_time(44, 1), ACCEPTED, 44, 1, "Add 1 day")
+    set_1_day, add_1_day = s.set_time(1), s.add_time(1)
+    s.enter(add_1_day, ACCEPTED, 44, 1, "Add 1 day")
     s.enter(
-        s.set_time(43, 1),
+        set_1_day,
         ALREADY_USED,
         44,
         1,
@@ -177,81 +193,86 @@ def full_scenario():
 
     s.enter("123456789", INVALID, 1, 0, "Invalid token")
 
-    set_1_day, add_1_day = s.set_time(3, days=1), s.add_time(4, days=1)
+    set_1_day, add_1_day = s.set_time(1), s.add_time(1)
     s.enter(set_1_day, ACCEPTED, 3, 1, "Set 1 day")
     s.enter(add_1_day, ACCEPTED, 4, 2, "Add 1 day")
     s.enter(add_1_day, ALREADY_USED, 4, 2, "Same Add Time token again")
     s.enter(set_1_day, ALREADY_USED, 4, 2, "Older Set Time token again")
-    s.enter(s.set_time(5, 30), ACCEPTED, 5, 30, "Set 30 days: not added")
-    s.enter(s.set_time(7, 0), ACCEPTED, 7, 0, "Set 0 days: inactive immediately")
+    s.enter(s.set_time(30), ACCEPTED, 5, 30, "Set 30 days: not added")
+    s.enter(s.set_time(0), ACCEPTED, 7, 0, "Set 0 days: inactive immediately")
 
     maximum = "Add the maximum number of days, 3 times in a row"
-    s.enter(s.add_time(8, 995), ACCEPTED, 8, 995, maximum)
-    s.enter(s.add_time(10, 995), ACCEPTED, 10, 1990, maximum)
-    s.enter(s.add_time(12, 995), ACCEPTED, 12, 2985, maximum)
+    s.enter(s.add_time(995), ACCEPTED, 8, 995, maximum)
+    s.enter(s.add_time(995), ACCEPTED, 10, 1990, maximum)
+    s.enter(s.add_time(995), ACCEPTED, 12, 2985, maximum)
 
     for i in range(1, 21 + 1):
-        count = 13 + 30 * i
+        # 29 tokens that are issued but never entered. The types alternate, as the count
+        # goes up by 2 between tokens of the same type
+        for unused in range(29):
+            if unused % 2 == 0:
+                s.add_time(1)
+            else:
+                s.set_time(1)
+
+        expected_count = 13 + 30 * i
         s.enter(
-            s.set_time(count, days=i),
+            s.set_time(i),
             ACCEPTED,
-            count,
+            expected_count,
             i,
             f"Set Time token of {i} day(s) with a count 30 higher than the last token",
             max_runtime_seconds=5,
         )
 
-    s.enter(s.disable_payg(645), ACCEPTED, 645, FOREVER, "Disable PAYG")
-    s.enter(s.set_time(647, 0), ACCEPTED, 647, 0, "Set 0 days: locks again")
-    s.enter(s.disable_payg(649), ACCEPTED, 649, FOREVER, "Disable PAYG")
+    s.enter(s.disable_payg(), ACCEPTED, 645, FOREVER, "Disable PAYG")
+    s.enter(s.set_time(0), ACCEPTED, 647, 0, "Set 0 days: locks again")
+    s.enter(s.disable_payg(), ACCEPTED, 649, FOREVER, "Disable PAYG")
     s.enter(
-        s.add_time(650, 0),
+        s.add_time(0),
         ACCEPTED,
         650,
         FOREVER,
         "Add 0 days: does not lock again (optional)",
     )
 
-    s.enter(s.set_time(651, 0), ACCEPTED, 651, 0, "Set 0 days")
+    s.enter(s.set_time(0), ACCEPTED, 651, 0, "Set 0 days")
     s.wait(48, 651, 0, "Wait 48 hours")
     s.enter(
-        s.add_time(652, 1),
+        s.add_time(1),
         ACCEPTED,
         652,
         1,
         "Add 1 day: the 2 days late are not subtracted",
     )
 
-    s.enter(s.set_time(653, 60), ACCEPTED, 653, 60, "Set 60 days")
-    s.enter(s.add_time(658, 1), ACCEPTED, 658, 61, "3rd Add Time token: 1 day")
-    s.enter(s.add_time(654, 10), ACCEPTED, 658, 71, "1st one: 10 days")
-    s.enter(s.add_time(656, 5), ACCEPTED, 658, 76, "2nd one: 5 days")
+    s.enter(s.set_time(60), ACCEPTED, 653, 60, "Set 60 days")
+    first, second, third = s.add_time(10), s.add_time(5), s.add_time(1)
+    s.enter(third, ACCEPTED, 658, 61, "3rd Add Time token: 1 day")
+    s.enter(first, ACCEPTED, 658, 71, "1st one: 10 days")
+    s.enter(second, ACCEPTED, 658, 76, "2nd one: 5 days")
 
-    s.enter(s.set_time(661, 10), ACCEPTED, 661, 10, "Set 10 days")
+    before, set_10_days, after = s.add_time(5), s.set_time(10), s.add_time(3)
+    s.enter(set_10_days, ACCEPTED, 661, 10, "Set 10 days")
     s.enter(
-        s.add_time(660, 5),
+        before,
         ALREADY_USED,
         661,
         10,
         "Add Time token from before the Set Time token: refused",
     )
     s.enter(
-        s.add_time(662, 3),
+        after,
         ACCEPTED,
         662,
         13,
         "Add Time token from after the Set Time token: adds 3 days",
     )
 
+    before, disable_payg = s.add_time(1), s.disable_payg()
+    s.enter(disable_payg, ACCEPTED, 665, FOREVER, "Disable PAYG")
     s.enter(
-        s.disable_payg(665),
-        ACCEPTED,
-        665,
-        FOREVER,
-        "Disable PAYG",
-    )
-    s.enter(
-        s.add_time(664, 1),
+        before,
         ALREADY_USED,
         665,
         FOREVER,
@@ -270,15 +291,15 @@ def extended_replay_scenario():
     )
     again = "Same token again: no days added"
 
-    add_998_days = s.add_time(2, days=998)
+    add_998_days = s.add_time(998)
     s.enter(add_998_days, ACCEPTED, 2, 998, "Add 998 days")
     s.enter(add_998_days, ALREADY_USED, 2, 998, again)
 
-    add_1000_days = s.add_time(4, days=1000)
+    add_1000_days = s.add_time(1000)
     s.enter(add_1000_days, ACCEPTED, 4, 1998, "Add 1000 days")
     s.enter(add_1000_days, ALREADY_USED, 4, 1998, again)
 
-    add_999_days = s.add_time(6, days=999)
+    add_999_days = s.add_time(999)
     s.enter(add_999_days, ACCEPTED, 6, 2997, "Add 999 days")
     # This is a bug!! It should be ALREADY_USED, with 2997 days remaining. See
     # https://github.com/EnAccess/OpenPAYGO-python/issues/40
