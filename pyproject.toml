@@ -64,6 +64,16 @@ Funding = "https://github.com/sponsors/EnAccess"
 include-package-data = true
 zip-safe = false
 
+[tool.setuptools.packages.find]
+include = ["openpaygo*"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+
+# The webserver is a separate project with its own dependencies
+[tool.ty.src]
+exclude = ["webserver"]
+
 [tool.ruff]
 # Add some rules to ruff's default:
 # - isort: https://docs.astral.sh/ruff/rules/#isort-i
