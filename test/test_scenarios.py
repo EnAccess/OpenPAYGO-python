@@ -45,8 +45,8 @@ def test_scenarios_are_found():
 @pytest.mark.parametrize("file", SCENARIO_FILES, ids=lambda file: file.stem)
 def test_scenario(file, monkeypatch):
     with open(file) as f:
-        header, *steps = [json.loads(line) for line in f]
-    assert steps
+        header, *lines = [json.loads(line) for line in f]
+    assert lines
 
     clock = FakeClock()
     monkeypatch.setattr(device_simulator, "datetime", clock)
@@ -60,23 +60,23 @@ def test_scenario(file, monkeypatch):
         time_divider=config["time_divider"],
     )
 
-    for step in steps:
-        message = f"Step {step['step']}: {step['description']}"
+    for line_number, line in enumerate(lines, start=2):
+        message = f"Line {line_number}: {line['description']}"
         expected = {
-            key: step[key] for key in ("expected_count", "expected_days_remaining")
+            key: line[key] for key in ("expected_count", "expected_days_remaining")
         }
         actual = {}
-        if "wait_hours" in step:
-            clock.wait(step["wait_hours"])
+        if "wait_hours" in line:
+            clock.wait(line["wait_hours"])
         else:
-            expected["expected_result"] = step["expected_result"]
+            expected["expected_result"] = line["expected_result"]
             # Measured in real time, which the fake clock does not affect
             start = time.perf_counter()
-            result = device.enter_token(step["token"])
+            result = device.enter_token(line["token"])
             runtime = time.perf_counter() - start
             actual["expected_result"] = RESULTS[result]
-            if "max_runtime_seconds" in step:
-                assert runtime <= step["max_runtime_seconds"], message
+            if "max_runtime_seconds" in line:
+                assert runtime <= line["max_runtime_seconds"], message
         actual["expected_count"] = device.count
         actual["expected_days_remaining"] = get_days_remaining(device, clock)
         assert actual == expected, message

@@ -1,19 +1,19 @@
-{"device": {"starting_code": 123456789, "key": "a29ab82edc5fbbc41ec9530f6dac86b1", "starting_count": 1, "restricted_digit_set": false, "time_divider": 1}}
-{"step": "S1", "description": "Invalid token", "token": "987654321", "expected_result": "INVALID", "expected_count": 1, "expected_days_remaining": 0}
-{"step": "S2A", "description": "Add 1 day", "token": "662486790", "expected_result": "ACCEPTED", "expected_count": 2, "expected_days_remaining": 1}
-{"step": "S2B", "description": "Same token again: no days added", "token": "662486790", "expected_result": "ALREADY_USED", "expected_count": 2, "expected_days_remaining": 1}
-{"step": "S3", "description": "Add 29 days, 30 in total", "token": "927706818", "expected_result": "ACCEPTED", "expected_count": 4, "expected_days_remaining": 30}
-{"step": "S4", "description": "Set 7 days, which removes 23", "token": "942433796", "expected_result": "ACCEPTED", "expected_count": 5, "expected_days_remaining": 7}
-{"step": "S5", "description": "Disable PAYG", "token": "650975787", "expected_result": "ACCEPTED", "expected_count": 7, "expected_days_remaining": null}
-{"step": "S6", "description": "Set 0 days: enables PAYG again", "token": "592185789", "expected_result": "ACCEPTED", "expected_count": 9, "expected_days_remaining": 0}
-{"step": "S7", "description": "Set 1 day, after 5 tokens that were issued but never entered", "token": "084028790", "expected_result": "ACCEPTED", "expected_count": 21, "expected_days_remaining": 1}
-{"step": "S8A", "description": "The last of 9 Add Time tokens of 1 day", "token": "096513790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 2}
-{"step": "S8B", "description": "The 1st of them: refused, as it is 16 counts behind the last one", "token": "545926790", "expected_result": "ALREADY_USED", "expected_count": 38, "expected_days_remaining": 2}
-{"step": "S8C", "description": "The 5th of them", "token": "735503790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 3}
-{"step": "S8D", "description": "The 4th of them", "token": "385621790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 4}
-{"step": "S8E", "description": "The 3rd of them", "token": "428434790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 5}
-{"step": "S8F", "description": "The 2nd of them", "token": "106886790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 6}
-{"step": "S9A", "description": "Set 0 days", "token": "215089789", "expected_result": "ACCEPTED", "expected_count": 41, "expected_days_remaining": 0}
-{"step": "S9B", "description": "Add Time token from before the Set Time token: refused", "token": "975876790", "expected_result": "ALREADY_USED", "expected_count": 41, "expected_days_remaining": 0}
-{"step": "S10A", "description": "Add 1 day", "token": "246424790", "expected_result": "ACCEPTED", "expected_count": 44, "expected_days_remaining": 1}
-{"step": "S10B", "description": "Set Time token from before the Add Time token: refused", "token": "004144790", "expected_result": "ALREADY_USED", "expected_count": 44, "expected_days_remaining": 1}
+{"test_description": "A short run through the common cases", "device": {"starting_code": 123456789, "key": "a29ab82edc5fbbc41ec9530f6dac86b1", "starting_count": 1, "restricted_digit_set": false, "time_divider": 1}}
+{"description": "Invalid token", "token": "987654321", "expected_result": "INVALID", "expected_count": 1, "expected_days_remaining": 0}
+{"description": "Add 1 day", "token": "662486790", "expected_result": "ACCEPTED", "expected_count": 2, "expected_days_remaining": 1}
+{"description": "Same token again: no days added", "token": "662486790", "expected_result": "ALREADY_USED", "expected_count": 2, "expected_days_remaining": 1}
+{"description": "Add 29 days, 30 in total", "token": "927706818", "expected_result": "ACCEPTED", "expected_count": 4, "expected_days_remaining": 30}
+{"description": "Set 7 days, which removes 23", "token": "942433796", "expected_result": "ACCEPTED", "expected_count": 5, "expected_days_remaining": 7}
+{"description": "Disable PAYG", "token": "650975787", "expected_result": "ACCEPTED", "expected_count": 7, "expected_days_remaining": null}
+{"description": "Set 0 days: enables PAYG again", "token": "592185789", "expected_result": "ACCEPTED", "expected_count": 9, "expected_days_remaining": 0}
+{"description": "Set 1 day, after 5 tokens that were issued but never entered", "token": "084028790", "expected_result": "ACCEPTED", "expected_count": 21, "expected_days_remaining": 1}
+{"description": "The last of 9 Add Time tokens of 1 day", "token": "096513790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 2}
+{"description": "The 1st of them: refused, as it is 16 counts behind the last one", "token": "545926790", "expected_result": "ALREADY_USED", "expected_count": 38, "expected_days_remaining": 2}
+{"description": "The 5th of them", "token": "735503790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 3}
+{"description": "The 4th of them", "token": "385621790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 4}
+{"description": "The 3rd of them", "token": "428434790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 5}
+{"description": "The 2nd of them", "token": "106886790", "expected_result": "ACCEPTED", "expected_count": 38, "expected_days_remaining": 6}
+{"description": "Set 0 days", "token": "215089789", "expected_result": "ACCEPTED", "expected_count": 41, "expected_days_remaining": 0}
+{"description": "Add Time token from before the Set Time token: refused", "token": "975876790", "expected_result": "ALREADY_USED", "expected_count": 41, "expected_days_remaining": 0}
+{"description": "Add 1 day", "token": "246424790", "expected_result": "ACCEPTED", "expected_count": 44, "expected_days_remaining": 1}
+{"description": "Set Time token from before the Add Time token: refused", "token": "004144790", "expected_result": "ALREADY_USED", "expected_count": 44, "expected_days_remaining": 1}
