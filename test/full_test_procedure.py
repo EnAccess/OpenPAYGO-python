@@ -1,7 +1,6 @@
 import codecs
 
 from openpaygo import TokenType
-from openpaygo.token_shared import OpenPAYGOTokenShared
 from test.helpers import (
     generate_from_device_data,
     test_accepted_validator,
@@ -115,9 +114,7 @@ def run_core_token_tests(device_data, device_simulator):
 
     test = "We enter a PAYG Disable token into the device"
     device_data, token_g9 = generate_from_device_data(
-        device_data,
-        token_type=TokenType.SET_TIME,
-        value_raw=OpenPAYGOTokenShared.PAYG_DISABLE_VALUE,
+        device_data, token_type=TokenType.DISABLE_PAYG
     )
     test_how_many_days_validator(
         device_simulator, "G9", token_g9, None, description=test
@@ -136,9 +133,7 @@ def run_core_token_tests(device_data, device_simulator):
         "Time token with 0 day, it should NOT relock the device (Optional)"
     )
     device_data, token_g11a = generate_from_device_data(
-        device_data,
-        token_type=TokenType.SET_TIME,
-        value_raw=OpenPAYGOTokenShared.PAYG_DISABLE_VALUE,
+        device_data, token_type=TokenType.DISABLE_PAYG
     )
     test_how_many_days_validator(
         device_simulator, "G11A", token_g11a, None, description=test
@@ -221,9 +216,7 @@ def run_unordered_entry_tests(device_data, device_simulator):
         device_data, token_type=TokenType.ADD_TIME, value_days=1
     )
     device_data, token_u3b = generate_from_device_data(
-        device_data,
-        token_type=TokenType.ADD_TIME,
-        value_raw=OpenPAYGOTokenShared.PAYG_DISABLE_VALUE,
+        device_data, token_type=TokenType.DISABLE_PAYG
     )
     test_how_many_days_validator(
         device_simulator, "U3A", token_u3b, None, description=test

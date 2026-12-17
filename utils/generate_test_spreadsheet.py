@@ -13,27 +13,22 @@ expected result depends on the tokens before it), and note what the device did i
 empty "Result" column.
 """
 
-import codecs
-
 from openpaygo import OpenPAYGOTokenEncoder, TokenType
-from openpaygo.token_shared import OpenPAYGOTokenShared
 
 
 def generate_from_device_data(
     device_data, token_type, value_raw=None, value_days=None, token_count=None
 ):
-    assert (value_days is not None) or (value_raw is not None)
-    if value_raw is None:
+    if value_days is not None:
         value_raw = value_days * device_data["time_divider"]
-    device_data["token_count"], token = OpenPAYGOTokenEncoder.generate_standard_token(
+    device_data["token_count"], token = OpenPAYGOTokenEncoder.generate_token(
         starting_code=device_data["starting_code"],
-        key=codecs.decode(device_data["key"], "hex"),
+        secret_key=device_data["key"],
         value=value_raw,
         count=token_count or device_data["token_count"],
         restricted_digit_set=device_data["restricted_digit_set"],
-        mode=token_type,
+        token_type=token_type,
     )
-    token = str(token).rjust(9, "0")
     token = " ".join([token[i : i + 3] for i in range(0, len(token), 3)])
     return device_data, token
 
@@ -154,9 +149,7 @@ def run_core_token_tests(device_data):
 
     test = "We enter a PAYG Disable token into the device"
     device_data, token_g9 = generate_from_device_data(
-        device_data,
-        token_type=TokenType.SET_TIME,
-        value_raw=OpenPAYGOTokenShared.PAYG_DISABLE_VALUE,
+        device_data, token_type=TokenType.DISABLE_PAYG
     )
     test_how_many_days("G9", token_g9, None, description=test)
 
@@ -171,9 +164,7 @@ def run_core_token_tests(device_data):
         "Time token with 0 day, it should NOT relock the device (Optional)"
     )
     device_data, token_g11a = generate_from_device_data(
-        device_data,
-        token_type=TokenType.SET_TIME,
-        value_raw=OpenPAYGOTokenShared.PAYG_DISABLE_VALUE,
+        device_data, token_type=TokenType.DISABLE_PAYG
     )
     test_how_many_days("G11A", token_g11a, None, description=test)
     device_data, token_g11b = generate_from_device_data(
@@ -246,9 +237,7 @@ def run_unordered_entry_tests(device_data):
         device_data, token_type=TokenType.ADD_TIME, value_days=1
     )
     device_data, token_u3b = generate_from_device_data(
-        device_data,
-        token_type=TokenType.SET_TIME,
-        value_raw=OpenPAYGOTokenShared.PAYG_DISABLE_VALUE,
+        device_data, token_type=TokenType.DISABLE_PAYG
     )
     test_how_many_days("U3A", token_u3b, None, description=test)
     test_accepted("U3B", token_u3a, False)
