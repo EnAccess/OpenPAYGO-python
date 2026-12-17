@@ -8,11 +8,11 @@ class _OpenPAYGOTokenFormat(object):
     """What standard and extended tokens have in common: the payload digits at the
     end of the token, and the restricted digit set (digits 1 to 4, 2 bits each)."""
 
-    TOKEN_VALUE_OFFSET = None  # 10 ** (number of payload digits)
-    MAX_BASE = None  # TOKEN_VALUE_OFFSET - 1
-    BITS = None  # bits of a token, for the restricted digit set
-    DIGITS = None  # digits of a token
-    RESTRICTED_DIGITS = None  # digits of a token in the restricted digit set
+    TOKEN_VALUE_OFFSET: int  # 10 ** (number of payload digits)
+    MAX_BASE: int  # TOKEN_VALUE_OFFSET - 1
+    BITS: int  # bits of a token, for the restricted digit set
+    DIGITS: int  # digits of a token
+    RESTRICTED_DIGITS: int  # digits of a token in the restricted digit set
 
     @classmethod
     def get_token_base(cls, code):

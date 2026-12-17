@@ -34,6 +34,8 @@ def test_how_many_days(
 ):
     if value_days is None:
         if value_raw is not None:
+            if device_data is None:
+                raise ValueError("value_raw requires device_data")
             value_days = value_raw / device_data["time_divider"]
         else:
             value_days = "infinite"
@@ -67,6 +69,8 @@ def test_how_many_days_validator(
 ):
     if value_days is None:
         if value_raw is not None:
+            if device_data is None:
+                raise ValueError("value_raw requires device_data")
             value_days = value_raw / device_data["time_divider"]
         else:
             value_days = "infinite"
