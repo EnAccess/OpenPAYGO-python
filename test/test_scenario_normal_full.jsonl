@@ -1,0 +1,48 @@
+{"device": {"starting_code": 516959010, "key": "bc41ec9530f6dac86b1a29ab82edc5fb", "starting_count": 1, "restricted_digit_set": false, "time_divider": 1}}
+{"step": "G1", "description": "Invalid token", "token": "123456789", "expected_result": "INVALID", "expected_count": 1, "expected_days_remaining": 0}
+{"step": "G2", "description": "Set 1 day", "token": "380589011", "expected_result": "ACCEPTED", "expected_count": 3, "expected_days_remaining": 1}
+{"step": "G3", "description": "Add 1 day", "token": "302249011", "expected_result": "ACCEPTED", "expected_count": 4, "expected_days_remaining": 2}
+{"step": "G4A", "description": "Same Add Time token again", "token": "302249011", "expected_result": "ALREADY_USED", "expected_count": 4, "expected_days_remaining": 2}
+{"step": "G4B", "description": "Older Set Time token again", "token": "380589011", "expected_result": "ALREADY_USED", "expected_count": 4, "expected_days_remaining": 2}
+{"step": "G5", "description": "Set 30 days: not added", "token": "281205040", "expected_result": "ACCEPTED", "expected_count": 5, "expected_days_remaining": 30}
+{"step": "G6", "description": "Set 0 days: inactive immediately", "token": "283617010", "expected_result": "ACCEPTED", "expected_count": 7, "expected_days_remaining": 0}
+{"step": "G7A", "description": "Add the maximum number of days, 3 times in a row", "token": "917006005", "expected_result": "ACCEPTED", "expected_count": 8, "expected_days_remaining": 995}
+{"step": "G7B", "description": "Add the maximum number of days, 3 times in a row", "token": "441038005", "expected_result": "ACCEPTED", "expected_count": 10, "expected_days_remaining": 1990}
+{"step": "G7C", "description": "Add the maximum number of days, 3 times in a row", "token": "456101005", "expected_result": "ACCEPTED", "expected_count": 12, "expected_days_remaining": 2985}
+{"step": "G8A", "description": "Set Time token of 1 day(s) with a count 30 higher than the last token", "token": "360987011", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 43, "expected_days_remaining": 1}
+{"step": "G8B", "description": "Set Time token of 2 day(s) with a count 30 higher than the last token", "token": "589262012", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 73, "expected_days_remaining": 2}
+{"step": "G8C", "description": "Set Time token of 3 day(s) with a count 30 higher than the last token", "token": "796421013", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 103, "expected_days_remaining": 3}
+{"step": "G8D", "description": "Set Time token of 4 day(s) with a count 30 higher than the last token", "token": "680206014", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 133, "expected_days_remaining": 4}
+{"step": "G8E", "description": "Set Time token of 5 day(s) with a count 30 higher than the last token", "token": "253090015", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 163, "expected_days_remaining": 5}
+{"step": "G8F", "description": "Set Time token of 6 day(s) with a count 30 higher than the last token", "token": "931830016", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 193, "expected_days_remaining": 6}
+{"step": "G8G", "description": "Set Time token of 7 day(s) with a count 30 higher than the last token", "token": "745611017", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 223, "expected_days_remaining": 7}
+{"step": "G8H", "description": "Set Time token of 8 day(s) with a count 30 higher than the last token", "token": "915157018", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 253, "expected_days_remaining": 8}
+{"step": "G8I", "description": "Set Time token of 9 day(s) with a count 30 higher than the last token", "token": "476768019", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 283, "expected_days_remaining": 9}
+{"step": "G8J", "description": "Set Time token of 10 day(s) with a count 30 higher than the last token", "token": "502973020", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 313, "expected_days_remaining": 10}
+{"step": "G8K", "description": "Set Time token of 11 day(s) with a count 30 higher than the last token", "token": "127589021", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 343, "expected_days_remaining": 11}
+{"step": "G8L", "description": "Set Time token of 12 day(s) with a count 30 higher than the last token", "token": "615878022", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 373, "expected_days_remaining": 12}
+{"step": "G8M", "description": "Set Time token of 13 day(s) with a count 30 higher than the last token", "token": "967902023", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 403, "expected_days_remaining": 13}
+{"step": "G8N", "description": "Set Time token of 14 day(s) with a count 30 higher than the last token", "token": "980647024", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 433, "expected_days_remaining": 14}
+{"step": "G8O", "description": "Set Time token of 15 day(s) with a count 30 higher than the last token", "token": "954157025", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 463, "expected_days_remaining": 15}
+{"step": "G8P", "description": "Set Time token of 16 day(s) with a count 30 higher than the last token", "token": "395296026", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 493, "expected_days_remaining": 16}
+{"step": "G8Q", "description": "Set Time token of 17 day(s) with a count 30 higher than the last token", "token": "048662027", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 523, "expected_days_remaining": 17}
+{"step": "G8R", "description": "Set Time token of 18 day(s) with a count 30 higher than the last token", "token": "046960028", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 553, "expected_days_remaining": 18}
+{"step": "G8S", "description": "Set Time token of 19 day(s) with a count 30 higher than the last token", "token": "470433029", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 583, "expected_days_remaining": 19}
+{"step": "G8T", "description": "Set Time token of 20 day(s) with a count 30 higher than the last token", "token": "047011030", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 613, "expected_days_remaining": 20}
+{"step": "G8U", "description": "Set Time token of 21 day(s) with a count 30 higher than the last token", "token": "432710031", "expected_result": "ACCEPTED", "max_runtime_seconds": 5, "expected_count": 643, "expected_days_remaining": 21}
+{"step": "G9", "description": "Disable PAYG", "token": "764134008", "expected_result": "ACCEPTED", "expected_count": 645, "expected_days_remaining": null}
+{"step": "G10", "description": "Set 0 days: locks again", "token": "113981010", "expected_result": "ACCEPTED", "expected_count": 647, "expected_days_remaining": 0}
+{"step": "G11A", "description": "Disable PAYG", "token": "253736008", "expected_result": "ACCEPTED", "expected_count": 649, "expected_days_remaining": null}
+{"step": "G11B", "description": "Add 0 days: does not lock again (optional)", "token": "971876010", "expected_result": "ACCEPTED", "expected_count": 650, "expected_days_remaining": null}
+{"step": "G12A", "description": "Set 0 days", "token": "332435010", "expected_result": "ACCEPTED", "expected_count": 651, "expected_days_remaining": 0}
+{"step": "G12B", "description": "Wait 48 hours", "wait_hours": 48, "expected_count": 651, "expected_days_remaining": 0}
+{"step": "G12C", "description": "Add 1 day: the 2 days late are not subtracted", "token": "661213011", "expected_result": "ACCEPTED", "expected_count": 652, "expected_days_remaining": 1}
+{"step": "U1A", "description": "Set 60 days", "token": "569160070", "expected_result": "ACCEPTED", "expected_count": 653, "expected_days_remaining": 60}
+{"step": "U1B", "description": "3rd Add Time token: 1 day", "token": "669908011", "expected_result": "ACCEPTED", "expected_count": 658, "expected_days_remaining": 61}
+{"step": "U1C", "description": "1st one: 10 days", "token": "509476020", "expected_result": "ACCEPTED", "expected_count": 658, "expected_days_remaining": 71}
+{"step": "U1D", "description": "2nd one: 5 days", "token": "255615015", "expected_result": "ACCEPTED", "expected_count": 658, "expected_days_remaining": 76}
+{"step": "U2A", "description": "Set 10 days", "token": "492135020", "expected_result": "ACCEPTED", "expected_count": 661, "expected_days_remaining": 10}
+{"step": "U2B", "description": "Add Time token from before the Set Time token: refused", "token": "969849015", "expected_result": "ALREADY_USED", "expected_count": 661, "expected_days_remaining": 10}
+{"step": "U2C", "description": "Add Time token from after the Set Time token: adds 3 days", "token": "144184013", "expected_result": "ACCEPTED", "expected_count": 662, "expected_days_remaining": 13}
+{"step": "U3A", "description": "Disable PAYG, with an even count", "token": "995418008", "expected_result": "ACCEPTED", "expected_count": 666, "expected_days_remaining": null}
+{"step": "U3B", "description": "Add Time token from before the Disable PAYG token: refused", "token": "388295011", "expected_result": "ALREADY_USED", "expected_count": 666, "expected_days_remaining": null}

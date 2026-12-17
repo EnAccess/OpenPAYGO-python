@@ -1,7 +1,8 @@
 from datetime import datetime, timedelta
 
 from openpaygo import OpenPAYGOTokenDecoder, TokenType
-from openpaygo.token_shared import OpenPAYGOTokenShared
+from openpaygo.token_hashing import OpenPAYGOTokenHashing
+from openpaygo.token_semantics import OpenPAYGOTokenSemantics
 
 
 class DeviceSimulator(object):
@@ -42,14 +43,8 @@ class DeviceSimulator(object):
         return self.expiration_date > datetime.now()
 
     def enter_token(self, token, show_result=True):
-        if len(token) == 9:
-            token_int = int(token)
-            return self._update_device_status_from_token(token_int, show_result)
-        else:
-            token_int = int(token)
-            return self._update_device_status_from_extended_token(
-                token_int, show_result
-            )
+        """Enters a standard or extended token, which are told apart by length."""
+        return self._update_device_status_from_token(token, show_result)
 
     def get_days_remaining(self):
         if self.payg_enabled:
@@ -70,13 +65,15 @@ class DeviceSimulator(object):
             return False
 
         token_value, token_type, token_count, updated_counts = (
-            OpenPAYGOTokenDecoder.get_activation_value_count_and_type_from_token(
+            OpenPAYGOTokenDecoder.decode_token(
                 token=token,
-                starting_code=self.starting_code,
-                key=self.key,
-                last_count=self.count,
-                restricted_digit_set=self.restricted_digit_set,
+                secret_key=self.key.hex(),
+                count=self.count,
                 used_counts=self.used_counts,
+                starting_code=self.starting_code,
+                # We divide the value ourselves, see _update_expiration_date_from_value
+                value_divider=None,
+                restricted_digit_set=self.restricted_digit_set,
             )
         )
         if token_type == TokenType.ALREADY_USED:
@@ -98,48 +95,32 @@ class DeviceSimulator(object):
                 self.count = token_count
             self.used_counts = updated_counts
             self.invalid_token_count = 0
-            self._update_device_status_from_token_value(token_value, token_type)
+            _, extended_token = OpenPAYGOTokenHashing.parse_token(
+                token, self.restricted_digit_set
+            )
+            self._update_device_status_from_token_value(
+                token_value, token_type, extended_token
+            )
             return 1
 
-    def _update_device_status_from_extended_token(self, token, show_result=True):
-        if (
-            self.token_entry_blocked_until > datetime.now()
-            and self.waiting_period_enabled
-        ):
-            if show_result:
-                print("TOKEN_ENTRY_BLOCKED")
-
-        token_value, token_count = (
-            OpenPAYGOTokenDecoder.get_activation_value_count_from_extended_token(
-                token=token,
-                starting_code=self.starting_code,
-                key=self.key,
-                last_count=self.count,
-                restricted_digit_set=self.restricted_digit_set,
-            )
-        )
-        if token_value is None:
-            if show_result:
-                print("TOKEN_INVALID")
-            self.invalid_token_count += 1
-            self.token_entry_blocked_until = datetime.now() + timedelta(
-                minutes=2**self.invalid_token_count
-            )
+    def _update_device_status_from_token_value(
+        self, token_value, token_type, extended_token
+    ):
+        # Extended tokens have no reserved values: 998 is just a number of days there
+        if extended_token:
+            max_value = OpenPAYGOTokenSemantics.MAX_ACTIVATION_VALUE_EXTENDED
         else:
-            if show_result:
-                print("Special token entered, value: " + str(token_value))
-
-    def _update_device_status_from_token_value(self, token_value, token_type):
-        if (
-            token_type == TokenType.DISABLE_PAYG
+            max_value = OpenPAYGOTokenSemantics.MAX_ACTIVATION_VALUE
+        if token_type == TokenType.DISABLE_PAYG or (
             # Also accepted at an even count, where it decodes as ADD_TIME
-            or token_value == OpenPAYGOTokenShared.PAYG_DISABLE_VALUE
+            not extended_token
+            and token_value == OpenPAYGOTokenSemantics.PAYG_DISABLE_VALUE
         ):
             self.payg_enabled = False
         elif token_type == TokenType.COUNTER_SYNC:
             # We do nothing, the counter has been synced already
             print("COUNTER_SYNCED")
-        elif token_value <= OpenPAYGOTokenShared.MAX_ACTIVATION_VALUE:
+        elif token_value <= max_value:
             if not self.payg_enabled and token_type == TokenType.SET_TIME:
                 self.payg_enabled = True
             if self.payg_enabled:

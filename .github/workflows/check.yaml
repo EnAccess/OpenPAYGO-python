@@ -80,9 +80,3 @@ jobs:
 
       - name: Run pytest
         run: uv run pytest
-
-      - name: Run simple scenario test
-        run: uv run python -m test.simple_scenario_test
-
-      - name: Run full test procedure
-        run: uv run python -m test.full_test_procedure
