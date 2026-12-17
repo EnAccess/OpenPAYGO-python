@@ -31,7 +31,7 @@
 
 # OpenPAYGO webserver
 
-A small HTTP API around the [OpenPAYGO Python library](../README.md), to generate and decode OpenPAYGO Tokens from any programming language.
+A small HTTP API around the [OpenPAYGO Python library](https://github.com/EnAccess/OpenPAYGO-python), to generate and decode OpenPAYGO Tokens from any programming language.
 
 It is stateless: nothing is stored, so each request has to include the secret key and count of the device, and the caller has to save the updated count from the response.
 
@@ -63,7 +63,7 @@ Both pages are [provided by FastAPI](https://fastapi.tiangolo.com/reference/open
 | `POST /tokens/decode`   | Decode a token   |
 | `GET /health`           | Health check     |
 
-The parameters are those of `generate_token()` and `decode_token()`, described in the [library's README](../README.md#getting-started---openpaygo-token), with these differences:
+The parameters are those of `generate_token()` and `decode_token()`, described in the [library's README](https://github.com/EnAccess/OpenPAYGO-python/blob/main/README.md#getting-started---openpaygo-token), with these differences:
 
 - Token types are passed by name, e.g. `"ADD_TIME"`.
 - `count` can be at most 65535, as the time to process a token grows with it.
