@@ -16,7 +16,7 @@ class DeviceSimulator(object):
         time_divider=1,
     ):
         self.starting_code = starting_code
-        self.key = key
+        self.key = key.hex()
         self.time_divider = time_divider
         self.restricted_digit_set = restricted_digit_set
         self.waiting_period_enabled = (
@@ -43,13 +43,9 @@ class DeviceSimulator(object):
 
     def enter_token(self, token, show_result=True):
         if len(token) == 9:
-            token_int = int(token)
-            return self._update_device_status_from_token(token_int, show_result)
+            return self._update_device_status_from_token(token, show_result)
         else:
-            token_int = int(token)
-            return self._update_device_status_from_extended_token(
-                token_int, show_result
-            )
+            return self._update_device_status_from_extended_token(token, show_result)
 
     def get_days_remaining(self):
         if self.payg_enabled:
@@ -70,11 +66,11 @@ class DeviceSimulator(object):
             return False
 
         token_value, token_type, token_count, updated_counts = (
-            OpenPAYGOTokenDecoder.get_activation_value_count_and_type_from_token(
+            OpenPAYGOTokenDecoder.decode_token(
                 token=token,
                 starting_code=self.starting_code,
-                key=self.key,
-                last_count=self.count,
+                secret_key=self.key,
+                count=self.count,
                 restricted_digit_set=self.restricted_digit_set,
                 used_counts=self.used_counts,
             )
@@ -109,14 +105,12 @@ class DeviceSimulator(object):
             if show_result:
                 print("TOKEN_ENTRY_BLOCKED")
 
-        token_value, token_count = (
-            OpenPAYGOTokenDecoder.get_activation_value_count_from_extended_token(
-                token=token,
-                starting_code=self.starting_code,
-                key=self.key,
-                last_count=self.count,
-                restricted_digit_set=self.restricted_digit_set,
-            )
+        token_value, _, _, _ = OpenPAYGOTokenDecoder.decode_token(
+            token=token,
+            starting_code=self.starting_code,
+            secret_key=self.key,
+            count=self.count,
+            restricted_digit_set=self.restricted_digit_set,
         )
         if token_value is None:
             if show_result:
