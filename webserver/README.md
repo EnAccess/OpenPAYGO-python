@@ -40,11 +40,10 @@ It is stateless: nothing is stored, so each request has to include the secret ke
 
 ## Running it
 
-From the root of the repository:
+The image is published on Docker Hub as [`enaccess/openpaygo-webserver`](https://hub.docker.com/r/enaccess/openpaygo-webserver):
 
 ```sh
-docker build -f webserver/Dockerfile -t openpaygo-webserver .
-docker run --rm -p 127.0.0.1:8000:8000 openpaygo-webserver
+docker run --rm -p 127.0.0.1:8000:8000 enaccess/openpaygo-webserver
 ```
 
 The API documentation is then available on:
@@ -102,10 +101,28 @@ curl http://localhost:8000/tokens/decode \
 
 ## Development
 
-From this folder, with [`uv`](https://docs.astral.sh/uv/) installed:
+The webserver is developed in the [OpenPAYGO-python](https://github.com/EnAccess/OpenPAYGO-python) repository, in the [`webserver`](https://github.com/EnAccess/OpenPAYGO-python/tree/main/webserver) folder.
+
+```sh
+git clone https://github.com/EnAccess/OpenPAYGO-python.git
+cd OpenPAYGO-python
+```
+
+### Running from source
+
+From the `webserver` folder, with [`uv`](https://docs.astral.sh/uv/) installed:
 
 ```sh
 uv sync
 uv run pytest
 uv run uvicorn main:app --app-dir src --reload
+```
+
+### Building the Docker image
+
+From the root of the repository, as the image includes the library:
+
+```sh
+docker build -f webserver/Dockerfile -t openpaygo-webserver .
+docker run --rm -p 127.0.0.1:8000:8000 openpaygo-webserver
 ```
