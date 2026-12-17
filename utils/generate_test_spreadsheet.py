@@ -1,14 +1,71 @@
-__test__ = False
+"""Generates a CSV test protocol to check physical hardware by hand.
 
-from test.helpers import (
-    ADD_TIME,
-    DISABLE_VALUE,
-    SET_TIME,
-    generate_from_device_data,
-    test_accepted,
-    test_how_many_days,
-    test_name,
-)
+This is not an automated test: it only prints the tokens to enter and what the device
+should do, and checks nothing itself.
+
+Set `device_data` at the bottom of this file to match the device under test, then run
+from the root of the repository:
+
+    uv run python -m utils.generate_test_spreadsheet > test_protocol.csv
+
+Open the CSV as a spreadsheet, enter the tokens into the device from top to bottom (each
+expected result depends on the tokens before it), and note what the device did in the
+empty "Result" column.
+"""
+
+import codecs
+
+from openpaygo import OpenPAYGOTokenEncoder, TokenType
+from openpaygo.token_shared import OpenPAYGOTokenShared
+
+
+def generate_from_device_data(
+    device_data, token_type, value_raw=None, value_days=None, token_count=None
+):
+    assert (value_days is not None) or (value_raw is not None)
+    if value_raw is None:
+        value_raw = value_days * device_data["time_divider"]
+    device_data["token_count"], token = OpenPAYGOTokenEncoder.generate_standard_token(
+        starting_code=device_data["starting_code"],
+        key=codecs.decode(device_data["key"], "hex"),
+        value=value_raw,
+        count=token_count or device_data["token_count"],
+        restricted_digit_set=device_data["restricted_digit_set"],
+        mode=token_type,
+    )
+    token = str(token).rjust(9, "0")
+    token = " ".join([token[i : i + 3] for i in range(0, len(token), 3)])
+    return device_data, token
+
+
+def test_how_many_days(
+    test_name, token, value_days=None, value_raw=None, device_data=None, description=""
+):
+    if value_days is None:
+        if value_raw is not None:
+            value_days = value_raw / device_data["time_divider"]
+        else:
+            value_days = "infinite"
+    print(
+        test_name
+        + ","
+        + token
+        + ","
+        + str(value_days)
+        + " days active"
+        + ',"'
+        + description
+        + '"'
+    )
+
+
+def test_accepted(test_name, token, expected, description=""):
+    expected_string = "Token Accepted" if expected else "Token Refused"
+    print(test_name + "," + token + "," + expected_string + ',"' + description + '"')
+
+
+def test_name(test_base_name, test_number):
+    return test_base_name + chr(test_number + 64)
 
 
 def run_core_token_tests(device_data):
@@ -18,13 +75,13 @@ def run_core_token_tests(device_data):
 
     test = "We enter a valid token for setting one day"
     device_data, token_g2 = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_days=1
+        device_data, token_type=TokenType.SET_TIME, value_days=1
     )
     test_how_many_days("G2", token_g2, 1, description=test)
 
     test = "We enter a valid token for adding one day"
     device_data, token_g3 = generate_from_device_data(
-        device_data, token_type=ADD_TIME, value_days=1
+        device_data, token_type=TokenType.ADD_TIME, value_days=1
     )
     test_how_many_days("G3", token_g3, 2, description=test)
 
@@ -44,7 +101,7 @@ def run_core_token_tests(device_data):
         "not add to the existing"
     )
     device_data, token_g5 = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_days=30
+        device_data, token_type=TokenType.SET_TIME, value_days=30
     )
     test_how_many_days("G5", token_g5, 30, description=test)
 
@@ -53,7 +110,7 @@ def run_core_token_tests(device_data):
         "inactive with the outputs disabled immediately"
     )
     device_data, token_g6 = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_days=0
+        device_data, token_type=TokenType.SET_TIME, value_days=0
     )
     test_how_many_days("G6", token_g6, 0, description=test)
 
@@ -63,7 +120,7 @@ def run_core_token_tests(device_data):
     )
     for i in range(1, 3 + 1):
         device_data, token_g7 = generate_from_device_data(
-            device_data, token_type=ADD_TIME, value_raw=995
+            device_data, token_type=TokenType.ADD_TIME, value_raw=995
         )
         test_how_many_days(
             test_name("G7", i),
@@ -82,7 +139,7 @@ def run_core_token_tests(device_data):
     for i in range(1, 21 + 1):
         device_data, token_g8 = generate_from_device_data(
             device_data,
-            token_type=SET_TIME,
+            token_type=TokenType.SET_TIME,
             value_days=i,
             token_count=device_data["token_count"] + 29,
         )
@@ -97,13 +154,15 @@ def run_core_token_tests(device_data):
 
     test = "We enter a PAYG Disable token into the device"
     device_data, token_g9 = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_raw=DISABLE_VALUE
+        device_data,
+        token_type=TokenType.SET_TIME,
+        value_raw=OpenPAYGOTokenShared.PAYG_DISABLE_VALUE,
     )
     test_how_many_days("G9", token_g9, None, description=test)
 
     test = "We enter a Set Time token for 0 day, it should relock the device"
     device_data, token_g10 = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_days=0
+        device_data, token_type=TokenType.SET_TIME, value_days=0
     )
     test_how_many_days("G10", token_g10, 0, description=test)
 
@@ -112,11 +171,13 @@ def run_core_token_tests(device_data):
         "Time token with 0 day, it should NOT relock the device (Optional)"
     )
     device_data, token_g11a = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_raw=DISABLE_VALUE
+        device_data,
+        token_type=TokenType.SET_TIME,
+        value_raw=OpenPAYGOTokenShared.PAYG_DISABLE_VALUE,
     )
     test_how_many_days("G11A", token_g11a, None, description=test)
     device_data, token_g11b = generate_from_device_data(
-        device_data, token_type=ADD_TIME, value_days=0
+        device_data, token_type=TokenType.ADD_TIME, value_days=0
     )
     test_how_many_days("G11B", token_g11b, None)
 
@@ -126,11 +187,11 @@ def run_core_token_tests(device_data):
         "late are not considered in the activation time"
     )
     device_data, token_g12a = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_days=0
+        device_data, token_type=TokenType.SET_TIME, value_days=0
     )
     test_how_many_days("G12A", token_g12a, 0, description=test)
     device_data, token_g12b = generate_from_device_data(
-        device_data, token_type=ADD_TIME, value_days=1
+        device_data, token_type=TokenType.ADD_TIME, value_days=1
     )
     test_how_many_days("G12B", token_g12b, 1)
 
@@ -143,17 +204,17 @@ def run_unordered_entry_tests(device_data):
         "second and ensure the days are added properly"
     )
     device_data, token_u1a = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_days=60
+        device_data, token_type=TokenType.SET_TIME, value_days=60
     )
     test_how_many_days("U1A", token_u1a, 60, description=test)
     device_data, token_u1b = generate_from_device_data(
-        device_data, token_type=ADD_TIME, value_days=10
+        device_data, token_type=TokenType.ADD_TIME, value_days=10
     )
     device_data, token_u1c = generate_from_device_data(
-        device_data, token_type=ADD_TIME, value_days=5
+        device_data, token_type=TokenType.ADD_TIME, value_days=5
     )
     device_data, token_u1d = generate_from_device_data(
-        device_data, token_type=ADD_TIME, value_days=1
+        device_data, token_type=TokenType.ADD_TIME, value_days=1
     )
     test_how_many_days("U1B", token_u1d, 61)
     test_how_many_days("U1C", token_u1b, 71)
@@ -165,13 +226,13 @@ def run_unordered_entry_tests(device_data):
         "but the newer does"
     )
     device_data, token_u2a = generate_from_device_data(
-        device_data, token_type=ADD_TIME, value_days=5
+        device_data, token_type=TokenType.ADD_TIME, value_days=5
     )
     device_data, token_u2b = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_days=10
+        device_data, token_type=TokenType.SET_TIME, value_days=10
     )
     device_data, token_u2c = generate_from_device_data(
-        device_data, token_type=ADD_TIME, value_days=3
+        device_data, token_type=TokenType.ADD_TIME, value_days=3
     )
     test_how_many_days("U2A", token_u2b, 10, description=test)
     test_accepted("U2B", token_u2a, False)
@@ -182,10 +243,12 @@ def run_unordered_entry_tests(device_data):
         "Disable PAYG token and then the Add Time token should be refused"
     )
     device_data, token_u3a = generate_from_device_data(
-        device_data, token_type=ADD_TIME, value_days=1
+        device_data, token_type=TokenType.ADD_TIME, value_days=1
     )
     device_data, token_u3b = generate_from_device_data(
-        device_data, token_type=SET_TIME, value_raw=DISABLE_VALUE
+        device_data,
+        token_type=TokenType.SET_TIME,
+        value_raw=OpenPAYGOTokenShared.PAYG_DISABLE_VALUE,
     )
     test_how_many_days("U3A", token_u3b, None, description=test)
     test_accepted("U3B", token_u3a, False)

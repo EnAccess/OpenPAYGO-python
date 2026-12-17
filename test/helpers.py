@@ -1,10 +1,6 @@
 import codecs
 
-from openpaygo import OpenPAYGOTokenEncoder, TokenType
-
-SET_TIME = TokenType.SET_TIME
-ADD_TIME = TokenType.ADD_TIME
-DISABLE_VALUE = 998
+from openpaygo import OpenPAYGOTokenEncoder
 
 START_RED = "\033[91m"
 END_RED = "\033[0m"
@@ -27,32 +23,6 @@ def generate_from_device_data(
     token = str(token).rjust(9, "0")
     token = " ".join([token[i : i + 3] for i in range(0, len(token), 3)])
     return device_data, token
-
-
-def test_how_many_days(
-    test_name, token, value_days=None, value_raw=None, device_data=None, description=""
-):
-    if value_days is None:
-        if value_raw is not None:
-            value_days = value_raw / device_data["time_divider"]
-        else:
-            value_days = "infinite"
-    print(
-        test_name
-        + ","
-        + token
-        + ","
-        + str(value_days)
-        + " days active"
-        + ',"'
-        + description
-        + '"'
-    )
-
-
-def test_accepted(test_name, token, expected, description=""):
-    expected_string = "Token Accepted" if expected else "Token Refused"
-    print(test_name + "," + token + "," + expected_string + ',"' + description + '"')
 
 
 def test_how_many_days_validator(
