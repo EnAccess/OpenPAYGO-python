@@ -31,7 +31,7 @@
 
 # OpenPAYGO webserver
 
-A small HTTP API around the [OpenPAYGO Python library](../README.md), to generate and decode OpenPAYGO Tokens from any programming language.
+A small HTTP API around the [OpenPAYGO Python library](https://github.com/EnAccess/OpenPAYGO-python), to generate and decode OpenPAYGO Tokens from any programming language.
 
 It is stateless: nothing is stored, so each request has to include the secret key and count of the device, and the caller has to save the updated count from the response.
 
@@ -40,11 +40,10 @@ It is stateless: nothing is stored, so each request has to include the secret ke
 
 ## Running it
 
-From the root of the repository:
+The image is published on Docker Hub as [`enaccess/openpaygo-webserver`](https://hub.docker.com/r/enaccess/openpaygo-webserver):
 
 ```sh
-docker build -f webserver/Dockerfile -t openpaygo-webserver .
-docker run --rm -p 127.0.0.1:8000:8000 openpaygo-webserver
+docker run --rm -p 127.0.0.1:8000:8000 enaccess/openpaygo-webserver
 ```
 
 The API documentation is then available on:
@@ -63,7 +62,7 @@ Both pages are [provided by FastAPI](https://fastapi.tiangolo.com/reference/open
 | `POST /tokens/decode`   | Decode a token   |
 | `GET /health`           | Health check     |
 
-The parameters are those of `generate_token()` and `decode_token()`, described in the [library's README](../README.md#getting-started---openpaygo-token), with these differences:
+The parameters are those of `generate_token()` and `decode_token()`, described in the [library's README](https://github.com/EnAccess/OpenPAYGO-python/blob/main/README.md#getting-started---openpaygo-token), with these differences:
 
 - Token types are passed by name, e.g. `"ADD_TIME"`.
 - `count` can be at most 65535, as the time to process a token grows with it.
@@ -102,10 +101,28 @@ curl http://localhost:8000/tokens/decode \
 
 ## Development
 
-From this folder, with [`uv`](https://docs.astral.sh/uv/) installed:
+The webserver is developed in the [OpenPAYGO-python](https://github.com/EnAccess/OpenPAYGO-python) repository, in the [`webserver`](https://github.com/EnAccess/OpenPAYGO-python/tree/main/webserver) folder.
+
+```sh
+git clone https://github.com/EnAccess/OpenPAYGO-python.git
+cd OpenPAYGO-python
+```
+
+### Running from source
+
+From the `webserver` folder, with [`uv`](https://docs.astral.sh/uv/) installed:
 
 ```sh
 uv sync
 uv run pytest
 uv run uvicorn main:app --app-dir src --reload
+```
+
+### Building the Docker image
+
+From the root of the repository, as the image includes the library:
+
+```sh
+docker build -f webserver/Dockerfile -t openpaygo-webserver .
+docker run --rm -p 127.0.0.1:8000:8000 openpaygo-webserver
 ```
