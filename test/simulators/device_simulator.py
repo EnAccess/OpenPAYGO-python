@@ -17,7 +17,7 @@ class DeviceSimulator(object):
         time_divider=1,
     ):
         self.starting_code = starting_code
-        self.key = key
+        self.key = key.hex()
         self.time_divider = time_divider
         self.restricted_digit_set = restricted_digit_set
         self.waiting_period_enabled = (
@@ -67,7 +67,7 @@ class DeviceSimulator(object):
         token_value, token_type, token_count, updated_counts = (
             OpenPAYGOTokenDecoder.decode_token(
                 token=token,
-                secret_key=self.key.hex(),
+                secret_key=self.key,
                 count=self.count,
                 used_counts=self.used_counts,
                 starting_code=self.starting_code,

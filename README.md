@@ -74,6 +74,7 @@ The **OpenPAYGO Python library** supports the following features:
 - [Key Features](#key-features)
 - [Installing the library](#installing-the-openpaygo-python-library)
 - [Getting Started - OpenPAYGO Token](#getting-started---openpaygo-token)
+  - [Quick start with Docker](#quick-start-with-docker)
   - [Generating Tokens (Server Side)](#generating-tokens-server-side)
   - [Decoding Tokens (Device Side)](#decoding-tokens-device-side)
 - [Getting Started - OpenPAYGO Metrics](#getting-started---openpaygo-metrics)
@@ -113,6 +114,31 @@ You can install it directly using a package manager, for example:
 - Run `uv run pytest`
 
 ## Getting Started - OpenPAYGO Token
+
+### Quick start with Docker
+
+The quickest way to try out OpenPAYGO Token is to run the webserver from [Docker Hub](https://hub.docker.com/r/enaccess/openpaygo-webserver), without installing the library.
+
+> [!NOTE]
+> The Docker image only supports OpenPAYGO Token. OpenPAYGO Metrics is not supported yet: to use it, [install the library](#installing-the-openpaygo-python-library).
+
+Start the webserver:
+
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 enaccess/openpaygo-webserver
+```
+
+Then open <http://localhost:8000/docs> to generate and decode tokens from the browser, or call the API directly:
+
+```sh
+curl http://localhost:8000/tokens/generate \
+  -H "Content-Type: application/json" \
+  -d '{"secret_key": "dac86b1a29ab82edc5fbbc41ec9530f6", "count": 1, "token_type": "ADD_TIME", "value": 7}'
+```
+
+> [!WARNING]
+> The webserver has no authentication or TLS, so do not expose it publicly as is.
+> See the [webserver's README](https://github.com/EnAccess/OpenPAYGO-python/blob/main/webserver/README.md) for details.
 
 ### Generating Tokens (Server Side)
 
