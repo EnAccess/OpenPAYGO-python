@@ -1,4 +1,4 @@
-name: Publish to PyPI
+name: Publish OpenPAYGO-python to PyPI
 on:
   release:
     types:
