@@ -79,6 +79,7 @@ The **OpenPAYGO Python library** supports the following features:
 - [Getting Started - OpenPAYGO Metrics](#getting-started---openpaygo-metrics)
   - [Generating a Request (Device Side)](#generating-a-request-device-side)
   - [Handling a Request and Generating a Response (Server Side)](#handling-a-request-and-generating-a-response-server-side)
+- [Webserver](#webserver)
 
 ## Key Features
 
@@ -409,3 +410,7 @@ def device_data():
   # The handler handles the signature, etc.
   return metrics.get_answer_payload(), 200
 ```
+
+## Webserver
+
+To generate and decode tokens over HTTP, for example from another programming language, the [`webserver`](webserver/README.md) folder contains a small stateless API that runs as a Docker container.

@@ -1,0 +1,45 @@
+name: Check Webserver
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  pytest:
+    name: Run webserver tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webserver
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run pytest
+        run: uv run --frozen pytest
+
+  docker:
+    name: Build webserver Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build image
+        run: docker build -f webserver/Dockerfile -t openpaygo-webserver .
+
+      - name: Check that the container responds
+        run: |
+          docker run --detach --publish 8000:8000 openpaygo-webserver
+          curl --fail --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8000/health

@@ -1,0 +1,37 @@
+[project]
+name = "openpaygo-webserver"
+version = "0.0.0"  # required but unused: the app shows the version of the library
+description = "Stateless HTTP API for the OpenPAYGO Python library"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+
+authors = [
+  { name = "EnAccess", email = "info@enaccess.org" }
+]
+
+dependencies = [
+  "fastapi>=0.160",
+  "openpaygo",
+  "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.27",
+  "pytest>=8",
+]
+
+[tool.uv]
+# An application deployed as a Docker image, not an installable package
+package = false
+
+[tool.uv.sources]
+openpaygo = { path = "..", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+pythonpath = ["src"]
+
+[tool.ruff]
+extend = "../pyproject.toml"
