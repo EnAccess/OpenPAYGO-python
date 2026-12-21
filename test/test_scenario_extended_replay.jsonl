@@ -4,4 +4,4 @@
 {"description": "Add 1000 days", "token": "916585960010", "expected_result": "ACCEPTED", "expected_count": 4, "expected_days_remaining": 1998}
 {"description": "Same token again: no days added", "token": "916585960010", "expected_result": "ALREADY_USED", "expected_count": 4, "expected_days_remaining": 1998}
 {"description": "Add 999 days", "token": "862072960009", "expected_result": "ACCEPTED", "expected_count": 6, "expected_days_remaining": 2997}
-{"description": "BUG: same token again, should be ALREADY_USED with 2997 days remaining", "token": "862072960009", "expected_result": "ACCEPTED", "expected_count": 6, "expected_days_remaining": 3996}
+{"description": "Same token again: no days added", "token": "862072960009", "expected_result": "ALREADY_USED", "expected_count": 6, "expected_days_remaining": 2997}

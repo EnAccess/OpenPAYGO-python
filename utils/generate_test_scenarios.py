@@ -301,15 +301,7 @@ def extended_replay_scenario():
 
     add_999_days = s.add_time(999)
     s.enter(add_999_days, ACCEPTED, 6, 2997, "Add 999 days")
-    # This is a bug!! It should be ALREADY_USED, with 2997 days remaining. See
-    # https://github.com/EnAccess/OpenPAYGO-python/issues/40
-    s.enter(
-        add_999_days,
-        ACCEPTED,
-        6,
-        3996,
-        "BUG: same token again, should be ALREADY_USED with 2997 days remaining",
-    )
+    s.enter(add_999_days, ALREADY_USED, 6, 2997, again)
     return s
 
 
