@@ -60,7 +60,7 @@ class OpenPAYGOTokenDecoder(object):
     ):
         """`decode_token` with the key as bytes. `extended_token` is detected from the
         token if None. The value is not divided if `value_divider` is None."""
-        # How far ahead a token may be depends on its payload, which is only known once
+        # How far ahead a token may be depends on its type, which is only known once
         # decoded: we search up to the highest limit, and apply the actual one below
         highest_jump = max(cls.MAX_TOKEN_JUMP, cls.MAX_TOKEN_JUMP_COUNTER_SYNC)
         payload, matching_counts, extended_token = OpenPAYGOTokenHashing.decode(
@@ -70,13 +70,6 @@ class OpenPAYGOTokenDecoder(object):
             last_count + highest_jump,
             restricted_digit_set,
             extended_token,
-        )
-        max_count = OpenPAYGOTokenAcceptance.get_max_count(
-            payload,
-            last_count,
-            extended_token,
-            max_token_jump=cls.MAX_TOKEN_JUMP,
-            max_token_jump_counter_sync=cls.MAX_TOKEN_JUMP_COUNTER_SYNC,
         )
         if not used_counts:
             # None or empty: the tracking starts here. Which of the tokens so far were
@@ -88,15 +81,22 @@ class OpenPAYGOTokenDecoder(object):
         # Every count at which the token matches, from the oldest: an older match
         # can be an accidental collision at a used count, so later ones are tried
         for token_count in matching_counts:
-            if token_count > max_count:
-                break
             token_type, value = OpenPAYGOTokenSemantics.get_token_type_and_value(
                 payload, token_count, extended_token, value_divider
             )
+            max_count = OpenPAYGOTokenAcceptance.get_max_count(
+                token_type,
+                last_count,
+                max_token_jump=cls.MAX_TOKEN_JUMP,
+                max_token_jump_counter_sync=cls.MAX_TOKEN_JUMP_COUNTER_SYNC,
+            )
+            if token_count > max_count:
+                # Too far ahead for its type. A later match can be at a count of the
+                # other parity, so of another type with a higher limit
+                continue
             if OpenPAYGOTokenAcceptance.count_is_valid(
                 token_count,
                 last_count,
-                payload,
                 token_type,
                 used_counts,
                 max_token_jump=cls.MAX_TOKEN_JUMP,
@@ -104,7 +104,6 @@ class OpenPAYGOTokenDecoder(object):
             ):
                 updated_counts = OpenPAYGOTokenAcceptance.update_used_counts(
                     used_counts,
-                    payload,
                     token_count,
                     token_type,
                     max_unused_older_tokens=cls.MAX_UNUSED_OLDER_TOKENS,
@@ -123,9 +122,9 @@ class OpenPAYGOTokenDecoder(object):
         "OpenPAYGOTokenAcceptance.update_used_counts."
     )
     def update_used_counts(cls, past_used_counts, value, new_count, type):
+        # `value` is ignored: the rules depend on the token type
         return OpenPAYGOTokenAcceptance.update_used_counts(
             past_used_counts,
-            value,
             new_count,
             type,
             max_unused_older_tokens=cls.MAX_UNUSED_OLDER_TOKENS,
