@@ -1,4 +1,7 @@
-class TokenType(object):
+from enum import IntEnum
+
+
+class TokenType(IntEnum):
     ADD_TIME = 1
     SET_TIME = 2
     DISABLE_PAYG = 3
@@ -99,6 +102,10 @@ class OpenPAYGOTokenSemantics(object):
         """The payload that represents a token type and value (multiplied by
         `value_divider`)."""
         if token_type in [TokenType.ADD_TIME, TokenType.SET_TIME]:
+            if value is None:
+                raise ValueError(
+                    f"Value required for token type {TokenType(token_type).name}."
+                )
             payload = int(round(value * value_divider, 0))
             if extended_token:
                 max_value = cls.MAX_ACTIVATION_VALUE_EXTENDED

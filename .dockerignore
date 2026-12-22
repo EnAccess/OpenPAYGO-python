@@ -1,0 +1,11 @@
+# Only what webserver/Dockerfile needs
+*
+!LICENSE
+!README.md
+!pyproject.toml
+!openpaygo
+!webserver
+webserver/.venv
+webserver/test
+**/__pycache__
+**/*.egg-info

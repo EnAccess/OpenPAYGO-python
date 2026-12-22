@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openpaygo"
-version = "0.7.0"
+version = "0.8.1"
 description = "OpenPAYGO Python library"
 readme = "README.md"
 license = "MIT"
@@ -63,7 +63,14 @@ include-package-data = true
 zip-safe = false
 
 [tool.setuptools.packages.find]
-where = ["."]
+include = ["openpaygo*"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+
+# The webserver is a separate project with its own dependencies
+[tool.ty.src]
+exclude = ["webserver"]
 
 [tool.ruff]
 # Add some rules to ruff's default:

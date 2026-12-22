@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from openpaygo.token_encode import OpenPAYGOTokenEncoder
-from openpaygo.token_shared import OpenPAYGOTokenShared, TokenType
+from openpaygo import OpenPAYGOTokenEncoder, TokenType
+from openpaygo.token_shared import OpenPAYGOTokenShared
 
 
 class SingleDeviceServerSimulator(object):
@@ -13,6 +13,7 @@ class SingleDeviceServerSimulator(object):
         starting_count=1,
         restricted_digit_set=False,
         time_divider=1,
+        extended_token=False,
     ):
         self.starting_code = starting_code
         self.key = key.hex()
@@ -22,11 +23,18 @@ class SingleDeviceServerSimulator(object):
         self.payg_enabled = True
         self.time_divider = time_divider
         self.restricted_digit_set = restricted_digit_set
+        self.extended_token = extended_token
 
     def print_status(self):
         print("Expiration Date: " + str(self.expiration_date))
         print("Current count: " + str(self.count))
         print("PAYG Enabled: " + str(self.payg_enabled))
+
+    def generate_add_time_token(self, value):
+        return self._generate_token_from_value(value, mode=TokenType.ADD_TIME)
+
+    def generate_set_time_token(self, value):
+        return self._generate_token_from_value(value, mode=TokenType.SET_TIME)
 
     def generate_payg_disable_token(self):
         self.count, token = OpenPAYGOTokenEncoder.generate_token(
@@ -78,6 +86,7 @@ class SingleDeviceServerSimulator(object):
             count=self.count,
             token_type=mode,
             restricted_digit_set=self.restricted_digit_set,
+            extended_token=self.extended_token,
         )
         return SingleDeviceServerSimulator._format_token(token)
 

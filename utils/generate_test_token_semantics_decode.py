@@ -8,7 +8,8 @@ changing the conventions hides regressions: existing rows should not change.
 import json
 from pathlib import Path
 
-from openpaygo.token_semantics import OpenPAYGOTokenSemantics, TokenType
+from openpaygo import TokenType
+from openpaygo.token_semantics import OpenPAYGOTokenSemantics
 
 TEST_DIR = Path(__file__).parent.parent / "test"
 OUTPUT_FILE = TEST_DIR / "test_token_semantics_decode.jsonl"

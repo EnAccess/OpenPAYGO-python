@@ -74,11 +74,13 @@ The **OpenPAYGO Python library** supports the following features:
 - [Key Features](#key-features)
 - [Installing the library](#installing-the-openpaygo-python-library)
 - [Getting Started - OpenPAYGO Token](#getting-started---openpaygo-token)
+  - [Quick start with Docker](#quick-start-with-docker)
   - [Generating Tokens (Server Side)](#generating-tokens-server-side)
   - [Decoding Tokens (Device Side)](#decoding-tokens-device-side)
 - [Getting Started - OpenPAYGO Metrics](#getting-started---openpaygo-metrics)
   - [Generating a Request (Device Side)](#generating-a-request-device-side)
   - [Handling a Request and Generating a Response (Server Side)](#handling-a-request-and-generating-a-response-server-side)
+- [Webserver](#webserver)
 
 ## Key Features
 
@@ -112,6 +114,41 @@ You can install it directly using a package manager, for example:
 - Run `uv run pytest`
 
 ## Getting Started - OpenPAYGO Token
+
+### Quick start with Docker
+
+The quickest way to try out OpenPAYGO Token is to run the webserver from [Docker Hub](https://hub.docker.com/r/enaccess/openpaygo-webserver), without installing the library.
+
+> [!NOTE]
+> The Docker image only supports OpenPAYGO Token. OpenPAYGO Metrics is not supported yet: to use it, [install the library](#installing-the-openpaygo-python-library).
+
+Start the webserver:
+
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 enaccess/openpaygo-webserver
+```
+
+Then open <http://localhost:8000/docs> to generate and decode tokens from the browser, or call the API directly:
+
+```sh
+curl http://localhost:8000/tokens/generate \
+  -H "Content-Type: application/json" \
+  -d '{"secret_key": "dac86b1a29ab82edc5fbbc41ec9530f6", "count": 1, "token_type": "ADD_TIME", "value": 7}'
+```
+
+> [!WARNING]
+> The webserver has no authentication or TLS, so do not expose it publicly as is.
+> See the [webserver's README](https://github.com/EnAccess/OpenPAYGO-python/blob/main/webserver/README.md) for details.
+
+### Library abstractions
+
+OpenPAYGO Tokens are encoded and decoded in three layers:
+
+- **Hashing Layer:** converts a payload and count into a human-readable token, and back.
+- **Semantic Layer:** converts a token type (e.g. `ADD_TIME`, `SET_TIME`) and value into a payload, and back.
+- **Acceptance Layer:** decides which token the server issues and whether the device accepts it.
+
+![OpenPAYGO Token Layers](docs/images/token_layers.excalidraw.png)
 
 ### Generating Tokens (Server Side)
 
@@ -409,3 +446,7 @@ def device_data():
   # The handler handles the signature, etc.
   return metrics.get_answer_payload(), 200
 ```
+
+## Webserver
+
+To generate and decode tokens over HTTP, for example from another programming language, the [`webserver`](webserver/README.md) folder contains a small stateless API that runs as a Docker container.

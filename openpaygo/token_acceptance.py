@@ -1,15 +1,17 @@
-from .token_semantics import OpenPAYGOTokenSemantics, TokenType
+from .token_semantics import TokenType
 
 
 class OpenPAYGOTokenAcceptance(object):
     """Whether a device accepts a token at a count, given the tokens it has already
     used. Only devices need this: the server always issues the next count.
 
+    The rules depend on the token type, as given by the semantic layer.
+
     The limits are passed in by the caller, so a device can choose its own (the
     defaults are on `OpenPAYGOTokenDecoder`):
 
     - `max_token_jump`: how far ahead of the last count a token may be.
-    - `max_token_jump_counter_sync`: the same, for a standard counter sync token.
+    - `max_token_jump_counter_sync`: the same, for a counter sync token.
     - `max_unused_older_tokens`: how far behind the last count an unused ADD_TIME
       token may still be entered.
     """
@@ -17,15 +19,14 @@ class OpenPAYGOTokenAcceptance(object):
     @classmethod
     def get_max_count(
         cls,
-        payload,
+        token_type,
         last_count,
-        extended_token,
         *,
         max_token_jump,
         max_token_jump_counter_sync,
     ):
-        """The highest count to try."""
-        if not extended_token and payload == OpenPAYGOTokenSemantics.COUNTER_SYNC_VALUE:
+        """The highest count at which a token of `token_type` is accepted."""
+        if token_type == TokenType.COUNTER_SYNC:
             return last_count + max_token_jump_counter_sync
         return last_count + max_token_jump
 
@@ -41,7 +42,6 @@ class OpenPAYGOTokenAcceptance(object):
         cls,
         count,
         last_count,
-        payload,
         token_type,
         used_counts,
         *,
@@ -62,7 +62,7 @@ class OpenPAYGOTokenAcceptance(object):
         device. As a consequence, replaying an old counter sync token re-admits the
         Add Time tokens issued after it. Counter sync tokens are therefore an
         operator capability and must be treated as sensitive."""
-        if payload == OpenPAYGOTokenSemantics.COUNTER_SYNC_VALUE:
+        if token_type == TokenType.COUNTER_SYNC:
             return count > last_count - max_token_jump
         if count > last_count:
             return True
@@ -94,7 +94,6 @@ class OpenPAYGOTokenAcceptance(object):
     def update_used_counts(
         cls,
         past_used_counts,
-        payload,
         new_count,
         token_type,
         *,
@@ -118,11 +117,6 @@ class OpenPAYGOTokenAcceptance(object):
         all_counts = cls.mark_all_as_used(
             highest_count, max_unused_older_tokens=max_unused_older_tokens
         )
-        only_marks_itself = (
-            token_type == TokenType.ADD_TIME
-            and payload != OpenPAYGOTokenSemantics.COUNTER_SYNC_VALUE
-            and payload != OpenPAYGOTokenSemantics.PAYG_DISABLE_VALUE
-        )
-        if only_marks_itself:
+        if token_type == TokenType.ADD_TIME:
             return [c for c in all_counts if c == new_count or c in past_used_counts]
         return all_counts

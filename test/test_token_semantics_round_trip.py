@@ -3,7 +3,8 @@ each other, in both directions."""
 
 import pytest
 
-from openpaygo.token_semantics import OpenPAYGOTokenSemantics, TokenType
+from openpaygo import TokenType
+from openpaygo.token_semantics import OpenPAYGOTokenSemantics
 
 
 @pytest.mark.parametrize("value_divider", [1, 2, 24])

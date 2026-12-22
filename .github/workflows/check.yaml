@@ -78,9 +78,3 @@ jobs:
 
       - name: Run pytest
         run: uv run pytest
-
-      - name: Run simple scenario test
-        run: uv run python test/simple_scenario_test.py
-
-      - name: Run full test procedure
-        run: uv run python test/full_test_procedure.py
