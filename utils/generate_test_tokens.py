@@ -1,6 +1,15 @@
 import json
+from typing import TypedDict
 
 from openpaygo import OpenPAYGOTokenEncoder, TokenType
+
+
+class TokenCase(TypedDict):
+    token_type: str
+    token_value: int | None
+    restricted_digit_set: bool
+    extended_token: bool
+
 
 encoder = OpenPAYGOTokenEncoder()
 
@@ -28,7 +37,7 @@ restricted_digit_set_values = [False, True]
 
 extended_token_values = [False, True]
 
-all_cases = [
+all_cases: list[TokenCase] = [
     {
         "token_type": token_type,
         "token_value": token_value,
