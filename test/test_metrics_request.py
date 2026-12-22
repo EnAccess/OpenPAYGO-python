@@ -20,6 +20,17 @@ def test_condensed_request_with_only_historical_data():
     assert request["hd"] == [[17.5, 12.5]]
 
 
+def test_condensed_request_requires_data_order():
+    handler = MetricsRequestHandler(
+        serial_number="A111222",
+        data_format={"historical_data_order": ["panel_voltage"]},
+    )
+    handler.set_data({"token_count": 13})
+
+    with pytest.raises(ValueError, match="contain data_order"):
+        handler.get_condensed_request_dict()
+
+
 def test_condensed_request_requires_historical_data_order():
     handler = MetricsRequestHandler(
         serial_number="A111222",
