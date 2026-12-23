@@ -33,14 +33,9 @@ def generate_from_device_data(
     return device_data, token
 
 
-def test_how_many_days(
-    test_name, token, value_days=None, value_raw=None, device_data=None, description=""
-):
+def test_how_many_days(test_name, token, value_days=None, description=""):
     if value_days is None:
-        if value_raw is not None:
-            value_days = value_raw / device_data["time_divider"]
-        else:
-            value_days = "infinite"
+        value_days = "infinite"
     print(
         test_name
         + ","
@@ -120,8 +115,7 @@ def run_core_token_tests(device_data):
         test_how_many_days(
             test_name("G7", i),
             token_g7,
-            value_raw=995 * i,
-            device_data=device_data,
+            value_days=995 * i / device_data["time_divider"],
             description=test,
         )
         test = ""
@@ -142,7 +136,6 @@ def run_core_token_tests(device_data):
             test_name("G8", i),
             token_g8,
             value_days=i,
-            device_data=device_data,
             description=test,
         )
         test = ""
